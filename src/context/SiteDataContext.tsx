@@ -496,7 +496,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const unlockAdmin = (passcode: string): boolean => {
-    if (passcode.trim() === '8888' || passcode.trim().toLowerCase() === 'wonderful9') {
+    if (passcode.trim() === '5848') {
       setIsAdminUnlocked(true);
       showToast(lang === 'zh' ? '已解锁店长工作台' : 'Admin Studio Unlocked');
       return true;

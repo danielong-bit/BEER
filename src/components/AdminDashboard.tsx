@@ -166,8 +166,8 @@ export const AdminDashboard: React.FC = () => {
           </h3>
           <p className="text-xs text-[#DECFC0] mt-2 leading-relaxed">
             {lang === 'zh'
-              ? '请输入管理通行码以编辑啤酒桶装/整箱价格、美女 PR 板块及上传店内实景图片。默认管理通行码为 8888。'
-              : 'Enter the manager passcode to edit beer prices, PR & nightlife cards, and upload venue photos. Default passcode: 8888.'}
+              ? '请输入 4 位店长管理通行码，以编辑啤酒桶装/整箱价格、美女 PR 板块、顾客好评及上传店内实景图片。'
+              : 'Enter the 4-digit manager passcode to edit beer prices, PR & nightlife cards, customer reviews, and venue photos.'}
           </p>
 
           <form onSubmit={handlePasscodeSubmit} className="mt-6 space-y-4">
@@ -177,20 +177,21 @@ export const AdminDashboard: React.FC = () => {
               </label>
               <input
                 type="password"
+                inputMode="numeric"
                 value={passcodeInput}
                 onChange={(e) => {
                   setPasscodeInput(e.target.value);
                   setPasscodeError(false);
                 }}
-                placeholder="8888"
+                placeholder="••••"
                 autoFocus
                 className="w-full px-4 py-3 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/20 text-[#FAF6F0] font-mono text-base tracking-widest focus:border-[#E5AC53] focus:outline-none"
               />
               {passcodeError && (
                 <p className="text-xs text-[#E57358] mt-2">
                   {lang === 'zh'
-                    ? '通行码不正确，请输入 8888'
-                    : 'Incorrect passcode. Please enter 8888.'}
+                    ? '管理通行码不正确，请核对后重试'
+                    : 'Incorrect manager passcode. Please try again.'}
                 </p>
               )}
             </div>
@@ -198,19 +199,9 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex items-center gap-3 pt-2">
               <button
                 type="submit"
-                className="flex-1 py-3 px-4 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+                className="w-full py-3.5 px-4 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 {lang === 'zh' ? '验证并进入工作台' : 'Unlock Workbench'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPasscodeInput('8888');
-                  unlockAdmin('8888');
-                }}
-                className="py-3 px-4 rounded-xl border border-[#E8D9C5]/20 text-xs font-mono text-[#DECFC0] hover:text-[#FAF6F0] hover:border-[#E5AC53]/50 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {lang === 'zh' ? '一键填入 8888' : 'Quick Fill 8888'}
               </button>
             </div>
           </form>
