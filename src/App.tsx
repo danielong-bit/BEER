@@ -1,4 +1,27 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'motion/react';
+import {
+  SiteDataProvider,
+  useSiteData,
+  ExperienceCategory,
+} from './context/SiteDataContext';
+import { ResilientImage } from './components/ResilientImage';
+import { NightlifeBentoGrid } from './components/NightlifeBentoGrid';
+import { BeerScrollStage } from './components/BeerScrollStage';
+import { CustomerHighlightsMarquee } from './components/CustomerHighlightsMarquee';
+import { AdminDashboard } from './components/AdminDashboard';
+import {
+  MapPin,
+  Phone,
+  MessageCircle,
+  SlidersHorizontal,
+  Menu,
+  X,
+  ArrowRight,
+  Copy,
+  Check,
+  Maximize2,
+} from 'lucide-react';
 
 const PHONE_DISPLAY = '+60 19-954 3513';
 const PHONE_INT = '+60199543513';
@@ -7,825 +30,1236 @@ const MAPS_URL =
   'https://www.google.com/maps/place/Wonderful+9+Restaurant+%26+Cafe/@3.2158354,101.6368203,17z/data=!3m1!4b1!4m6!3m5!1s0x31cc47c2f6f36f4d:0x526663429a47b53!8m2!3d3.2158354!4d101.6394006!16s%2Fg%2F11ycdkp3qf?entry=ttu&g_ep=EgoyMDI2MDcwOC4wIKXMDSoASAFQAw%3D%3D';
 const WHATSAPP_URL = 'https://wa.me/60199543513';
 
-interface DrinkItem {
-  brand: string;
-  bucket: string;
-  combo: string;
-  carton: string | null;
-}
+function StorefrontContent() {
+  const {
+    data,
+    lang,
+    setLang,
+    selectedZone,
+    setSelectedZone,
+    selectedDrink,
+    setSelectedDrink,
+    setIsAdminOpen,
+    toastMessage,
+    showToast,
+  } = useSiteData();
 
-const DRINKS_MENU: DrinkItem[] = [
-  { brand: 'Tiger', bucket: 'RM108', combo: 'RM210', carton: 'RM410' },
-  { brand: 'Carlsberg', bucket: 'RM108', combo: 'RM210', carton: 'RM410' },
-  { brand: 'Heineken', bucket: 'RM128', combo: 'RM256', carton: null },
-  { brand: 'Guinness', bucket: 'RM128', combo: 'RM256', carton: null },
-];
-
-const EXPERIENCE_IMAGES = [
-  {
-    src: '/images/open-hours-snooker.png',
-    altZh: 'Wonderful 9 店内客人在大屏幕前唱歌',
-    altEn: 'Guests singing karaoke in front of the large screen at Wonderful 9',
-  },
-  {
-    src: '/images/open-mic-singer.png',
-    altZh: 'Wonderful 9 霓虹灯下的桌球台',
-    altEn: 'Snooker table under neon lighting at Wonderful 9',
-  },
-  {
-    src: '/images/custom-image.jpg.png',
-    altZh: 'Wonderful 9 晚间聚会气氛',
-    altEn: 'A busy late-night gathering inside Wonderful 9',
-  },
-];
-
-const CONTENT = {
-  zh: {
-    nav: [
-      ['体验', '#experience'],
-      ['菜单', '#menu'],
-      ['相册', '#gallery'],
-      ['位置', '#visit'],
-    ] as [string, string][],
-    book: '预订桌位',
-    eyebrow: 'KEPONG · KUALA LUMPUR',
-    heroLine1: '今晚，',
-    heroLine2: '玩到尽兴。',
-    heroBody: '吃饭、唱歌、打桌球。Wonderful 9 是你在 Metro Prima 聚会到深夜的地方。',
-    whatsapp: 'WhatsApp 预订',
-    directions: '查看路线',
-    openNow: '营业中 · 至凌晨 2:00',
-    closedNow: '下午 3:30 开始营业',
-    openDaily: '每日营业 · 下午 3:30 – 凌晨 2:00',
-    featureLabel: '一个晚上，三种玩法',
-    featureTitle: '先吃饭，再把今晚唱完。',
-    featureBody:
-      '这里不是匆匆吃完就走的地方。约上朋友，点些吃的，拿起麦克风，再来一局桌球。',
-    experiences: [
-      {
-        kicker: 'KARAOKE',
-        title: '开放麦 · 欢迎上台',
-        body: '大屏幕、现场麦克风和轻松气氛。想唱就唱，今晚的主角可以是你。',
-      },
-      {
-        kicker: 'SNOOKER',
-        title: '来一局桌球',
-        body: '边聊边玩，让聚会不只停在餐桌。',
-      },
-      {
-        kicker: 'LATE NIGHT',
-        title: '聚到凌晨',
-        body: '每天营业至凌晨 2 点，适合朋友聚会和庆祝。',
-      },
-    ],
-    menuLabel: '饮品菜单',
-    menuTitle: '为整桌准备，分享更划算。',
-    menuBody:
-      '桶装、双桶组合或整箱选择。价格来自店内现有菜单，供应情况请在预订时确认。',
-    brand: '品牌',
-    bucket: '1 桶',
-    combo: '2 桶',
-    carton: '1 箱',
-    unavailable: '—',
-    menuNote: '* 价格与供应可能调整；请向店员确认当天菜单。',
-    foodKicker: 'GROUP NIGHTS',
-    foodTitle: '聚会、生日或包场？',
-    foodBody:
-      '需要自助餐或多人桌位，可直接 WhatsApp 告诉我们人数和日期，我们会回复安排。',
-    planNight: '咨询聚会安排',
-    galleryLabel: '店内实景',
-    galleryTitle: '真正的 Wonderful 9 夜晚。',
-    galleryBody:
-      '暖黄入口、霓虹灯、麦克风和桌球桌——照片都来自店内真实空间。',
-    reserveLabel: '快速预订',
-    reserveTitle: '把位子留给你们。',
-    reserveBody:
-      '填写后会打开 WhatsApp。店员回复确认后，预订才正式成立。',
-    fields: {
-      name: '姓名',
-      phone: '联系电话',
-      party: '人数',
-      date: '日期',
-      time: '时间',
-      note: '备注（可选）',
-    },
-    placeholders: {
-      name: '怎么称呼你？',
-      phone: '例如 012-345 6789',
-      note: '生日、座位需求或其他安排',
-    },
-    guests: '位',
-    sendBooking: '发送 WhatsApp 预订',
-    formNote: '不会在线收取付款；最终安排以店员回复为准。',
-    visitLabel: '来找我们',
-    visitTitle: '就在 Metro Prima，Kepong。',
-    hours: '营业时间',
-    everyDay: '星期一至星期日',
-    address: '地址',
-    call: '致电',
-    email: '电邮',
-    openMaps: '在 Google 地图打开',
-    footerLine: '吃 · 唱 · 聚到凌晨',
-    mobileCall: '电话',
-    mobileBook: 'WhatsApp 预订',
-    openMenu: '打开菜单',
-    closeMenu: '关闭菜单',
-  },
-  en: {
-    nav: [
-      ['Experience', '#experience'],
-      ['Menu', '#menu'],
-      ['Gallery', '#gallery'],
-      ['Visit', '#visit'],
-    ] as [string, string][],
-    book: 'Book a table',
-    eyebrow: 'KEPONG · KUALA LUMPUR',
-    heroLine1: 'Make tonight',
-    heroLine2: 'wonderful.',
-    heroBody:
-      'Dinner, karaoke and snooker under one roof. Your late-night gathering place in Metro Prima, Kepong.',
-    whatsapp: 'Book on WhatsApp',
-    directions: 'Get directions',
-    openNow: 'Open now · until 2:00 AM',
-    closedNow: 'Opens at 3:30 PM',
-    openDaily: 'Open daily · 3:30 PM – 2:00 AM',
-    featureLabel: 'ONE NIGHT, THREE WAYS TO PLAY',
-    featureTitle: 'Come for dinner. Stay for the song.',
-    featureBody:
-      'Wonderful 9 is made for unhurried nights: share a table, take the microphone, then settle the score over snooker.',
-    experiences: [
-      {
-        kicker: 'KARAOKE',
-        title: 'The mic is open',
-        body: 'A big screen, live microphones and a relaxed room. Step up whenever the song feels right.',
-      },
-      {
-        kicker: 'SNOOKER',
-        title: 'Play another frame',
-        body: 'More than a table for dinner—there is always room for a friendly match.',
-      },
-      {
-        kicker: 'LATE NIGHT',
-        title: 'Stay until late',
-        body: 'Open until 2:00 AM every day for catch-ups, celebrations and spontaneous nights out.',
-      },
-    ],
-    menuLabel: 'DRINKS MENU',
-    menuTitle: 'Made for the whole table.',
-    menuBody:
-      'Choose a bucket, a two-bucket combo or a full carton. Prices reflect the current in-store menu; confirm availability when booking.',
-    brand: 'Brand',
-    bucket: '1 bucket',
-    combo: '2 buckets',
-    carton: '1 carton',
-    unavailable: '—',
-    menuNote: '* Prices and availability may change. Please confirm with our team.',
-    foodKicker: 'GROUP NIGHTS',
-    foodTitle: 'Planning a birthday or group night?',
-    foodBody:
-      'Ask us about buffet arrangements and group tables. Send your date and party size on WhatsApp and our team will help plan it.',
-    planNight: 'Plan a group night',
-    galleryLabel: 'INSIDE WONDERFUL 9',
-    galleryTitle: 'This is what a Wonderful night looks like.',
-    galleryBody:
-      'A warm entrance, neon-lit tables, an open microphone and a snooker table—all photographed inside the real venue.',
-    reserveLabel: 'QUICK BOOKING',
-    reserveTitle: 'Save a table for your people.',
-    reserveBody:
-      'Complete the form and we will open WhatsApp with your details. Your booking is confirmed when our team replies.',
-    fields: {
-      name: 'Name',
-      phone: 'Phone number',
-      party: 'Party size',
-      date: 'Date',
-      time: 'Time',
-      note: 'Notes (optional)',
-    },
-    placeholders: {
-      name: 'What should we call you?',
-      phone: 'e.g. 012-345 6789',
-      note: 'Birthday, seating needs or another request',
-    },
-    guests: 'guests',
-    sendBooking: 'Send booking on WhatsApp',
-    formNote:
-      'No payment is collected here. Final arrangements are confirmed by our team.',
-    visitLabel: 'FIND US',
-    visitTitle: 'Right in Metro Prima, Kepong.',
-    hours: 'Opening hours',
-    everyDay: 'Monday to Sunday',
-    address: 'Address',
-    call: 'Call',
-    email: 'Email',
-    openMaps: 'Open in Google Maps',
-    footerLine: 'Eat · sing · stay late',
-    mobileCall: 'Call',
-    mobileBook: 'Book on WhatsApp',
-    openMenu: 'Open menu',
-    closeMenu: 'Close menu',
-  },
-};
-
-function ArrowRightIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-function PinIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-      <circle cx="12" cy="10" r="2.5" />
-    </svg>
-  );
-}
-
-function ClockIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  );
-}
-
-function PhoneIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-4-1-1.3 2a14 14 0 0 1-9.7-9.7L8 7 7 3Z" />
-    </svg>
-  );
-}
-
-function WhatsAppIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z" />
-      <path d="M8.5 11.5h7" />
-    </svg>
-  );
-}
-
-function MenuToggleIcon({ className, open }: { className?: string; open: boolean }) {
-  return open ? (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  ) : (
-    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  );
-}
-
-export function App() {
-  const [lang, setLang] = useState<'zh' | 'en'>('zh');
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isOpenNow, setIsOpenNow] = useState<boolean | null>(null);
+  const [klTimeStr, setKlTimeStr] = useState<string>('');
+  const [heroTilt, setHeroTilt] = useState({ x: 0, y: 0 });
+  const [lightboxItem, setLightboxItem] = useState<{
+    src: string;
+    title: string;
+    caption: string;
+  } | null>(null);
 
-  const k = CONTENT[lang];
+  // Booking Form controlled state
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [guestName, setGuestName] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
+  const [partySize, setPartySize] = useState('4');
+  const [bookingDate, setBookingDate] = useState(todayStr);
+  const [bookingTime, setBookingTime] = useState('20:30');
+  const [bookingNote, setBookingNote] = useState('');
+  const [copiedPreview, setCopiedPreview] = useState(false);
 
+  // Real-time Kuala Lumpur clock & opening status (3:30 PM - 2:00 AM)
   useEffect(() => {
-    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
-  }, [lang]);
-
-  useEffect(() => {
-    const checkOpenStatus = () => {
+    const updateClock = () => {
       try {
+        const now = new Date();
         const parts = new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Asia/Kuala_Lumpur',
           hour: '2-digit',
           minute: '2-digit',
           hourCycle: 'h23',
-        }).formatToParts(new Date());
+        }).formatToParts(now);
 
         const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
         const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
         const totalMinutes = hour * 60 + minute;
 
-        // Open 15:30 (930m) to 02:00 (120m)
+        setKlTimeStr(
+          `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} MYT`
+        );
         setIsOpenNow(totalMinutes >= 930 || totalMinutes < 120);
       } catch {
         setIsOpenNow(null);
       }
     };
 
-    checkOpenStatus();
-    const interval = window.setInterval(checkOpenStatus, 60000);
-    return () => window.clearInterval(interval);
+    updateClock();
+    const timer = window.setInterval(updateClock, 30000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const handleBookingSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const name = String(formData.get('name') ?? '');
-    const phone = String(formData.get('phone') ?? '');
-    const party = String(formData.get('party') ?? '');
-    const date = String(formData.get('date') ?? '');
-    const time = String(formData.get('time') ?? '');
-    const note = String(formData.get('note') ?? '').trim();
-
-    const message =
-      lang === 'zh'
-        ? [
-            '你好 Wonderful 9，我想预订桌位。',
-            `姓名：${name}`,
-            `电话：${phone}`,
-            `人数：${party} 位`,
-            `日期：${date}`,
-            `时间：${time}`,
-            ...(note ? [`备注：${note}`] : []),
-          ].join('\n')
-        : [
-            'Hi Wonderful 9, I would like to book a table.',
-            `Name: ${name}`,
-            `Phone: ${phone}`,
-            `Party size: ${party}`,
-            `Date: ${date}`,
-            `Time: ${time}`,
-            ...(note ? [`Notes: ${note}`] : []),
-          ].join('\n');
-
-    window.open(`${WHATSAPP_URL}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  const zoneLabels: Record<
+    ExperienceCategory | 'dining',
+    { zh: string; en: string }
+  > = {
+    'vip-pr': { zh: '美女 PR 派对卡座', en: 'VIP PR Hostess Table' },
+    karaoke: { zh: '开放麦巨幕唱 K 区', en: 'Open Mic Karaoke Zone' },
+    snooker: { zh: '霓虹桌球畅饮区', en: 'Neon Snooker Lounge' },
+    buffet: { zh: '团体自助餐 / 包场派对', en: 'Group Buffet & Private Event' },
+    dining: { zh: '标准大厅聚会桌', en: 'Standard Lounge Table' },
   };
 
+  const formattedWhatsAppMessage = useMemo(() => {
+    const zoneText = zoneLabels[selectedZone][lang];
+    const drinkText = selectedDrink
+      ? `${selectedDrink.brand} (${
+          lang === 'zh' ? selectedDrink.tierLabelZh : selectedDrink.tierLabelEn
+        } - ${selectedDrink.price})`
+      : lang === 'zh'
+      ? '到店选酒'
+      : 'Decide at venue';
+
+    if (lang === 'zh') {
+      return [
+        '你好 Wonderful 9，我想预订桌位：',
+        `姓名：${guestName || '（待填）'}`,
+        `电话：${guestPhone || '（待填）'}`,
+        `人数：${partySize} 位`,
+        `日期：${bookingDate}`,
+        `时间：${bookingTime}`,
+        `区域偏好：${zoneText}`,
+        `预选酒水：${drinkText}`,
+        ...(bookingNote.trim() ? [`备注需求：${bookingNote.trim()}`] : []),
+      ].join('\n');
+    }
+
+    return [
+      'Hi Wonderful 9, I would like to reserve a table:',
+      `Name: ${guestName || '(Pending)'}`,
+      `Phone: ${guestPhone || '(Pending)'}`,
+      `Party size: ${partySize} guests`,
+      `Date: ${bookingDate}`,
+      `Time: ${bookingTime}`,
+      `Preferred zone: ${zoneText}`,
+      `Pre-selected drinks: ${drinkText}`,
+      ...(bookingNote.trim() ? [`Notes: ${bookingNote.trim()}`] : []),
+    ].join('\n');
+  }, [
+    lang,
+    selectedZone,
+    selectedDrink,
+    guestName,
+    guestPhone,
+    partySize,
+    bookingDate,
+    bookingTime,
+    bookingNote,
+  ]);
+
+  const handleBookingSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    window.open(
+      `${WHATSAPP_URL}?text=${encodeURIComponent(formattedWhatsAppMessage)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
+  const handleCopyMessage = () => {
+    navigator.clipboard?.writeText(formattedWhatsAppMessage);
+    setCopiedPreview(true);
+    showToast(
+      lang === 'zh' ? '预订信息已复制到剪贴板' : 'Booking details copied to clipboard'
+    );
+    window.setTimeout(() => setCopiedPreview(false), 2500);
+  };
+
+  const navItems =
+    lang === 'zh'
+      ? [
+          ['夜生活体验', '#experience'],
+          ['冰啤价格', '#menu'],
+          ['顾客好评', '#reviews'],
+          ['店内实景', '#gallery'],
+          ['门店位置', '#visit'],
+        ]
+      : [
+          ['Experience', '#experience'],
+          ['Beer & Menu', '#menu'],
+          ['Reviews', '#reviews'],
+          ['Gallery', '#gallery'],
+          ['Location', '#visit'],
+        ];
+
   return (
-    <>
-      <header className="siteHeader">
-        <div className="headerInner">
-          <a className="brand" href="#top" aria-label="Wonderful 9 Restaurant & Cafe">
-            <img
-              src="/images/wonderful-9-logo.png"
-              width="958"
-              height="440"
-              alt="Wonderful 9 Restaurant & Cafe"
-            />
-          </a>
+    <div className="min-h-screen bg-[#0D0A08] text-[#FAF6F0] pb-16 md:pb-0">
+      {/* Slim Top Promotional Strip with Warm Earth Gradient */}
+      <div className="bg-gradient-to-r from-[#16110D] via-[#1B1510] to-[#140F0C] border-b border-[#E8D9C5]/10 text-xs">
+        <div className="max-w-[1280px] mx-auto px-6 lg:px-10 h-9 flex items-center justify-between gap-4">
+          <div className="truncate text-[#DECFC0]">
+            {lang === 'zh' ? data.promoBannerZh : data.promoBannerEn}
+          </div>
 
-          <nav className="desktopNav" aria-label="Primary navigation">
-            {k.nav.map(([label, href]) => (
-              <a key={href} href={href}>
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="headerActions">
-            <div className="languageSwitch" aria-label="Language selection">
+          <div className="flex items-center gap-4 shrink-0">
+            {/* Bilingual Switcher */}
+            <div
+              className="flex items-center gap-1.5 text-xs"
+              aria-label="Language switcher"
+            >
               <button
                 type="button"
-                className={lang === 'zh' ? 'active' : ''}
                 onClick={() => setLang('zh')}
-                aria-pressed={lang === 'zh'}
+                className={`cursor-pointer transition-colors ${
+                  lang === 'zh'
+                    ? 'text-[#E5AC53] font-semibold'
+                    : 'text-[#A69686] hover:text-[#FAF6F0]'
+                }`}
               >
-                中
+                中文
               </button>
-              <span aria-hidden="true">/</span>
+              <span className="text-[#E8D9C5]/20" aria-hidden="true">
+                /
+              </span>
               <button
                 type="button"
-                className={lang === 'en' ? 'active' : ''}
                 onClick={() => setLang('en')}
-                aria-pressed={lang === 'en'}
+                className={`cursor-pointer transition-colors ${
+                  lang === 'en'
+                    ? 'text-[#E5AC53] font-semibold'
+                    : 'text-[#A69686] hover:text-[#FAF6F0]'
+                }`}
               >
                 EN
               </button>
             </div>
 
-            <a className="headerCta" href="#reserve">
-              {k.book}
+            <span className="text-[#E8D9C5]/20" aria-hidden="true">
+              ·
+            </span>
+
+            {/* Admin Studio Quick Button */}
+            <button
+              type="button"
+              onClick={() => setIsAdminOpen(true)}
+              className="inline-flex items-center gap-1.5 text-xs text-[#DECFC0] hover:text-[#E5AC53] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{lang === 'zh' ? '价格/图片管理' : 'Admin Studio'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Strict 3-Zone Top Bar Contract */}
+      <header className="sticky top-0 z-50 bg-[#0D0A08]/90 backdrop-blur-md border-b border-[#E8D9C5]/10">
+        <div className="max-w-[1280px] mx-auto px-6 lg:px-10 h-20 flex items-center justify-between gap-8">
+          {/* Zone 1: Brand Wordmark / Logo */}
+          <a
+            href="#top"
+            className="flex items-center gap-3 whitespace-nowrap shrink-0"
+            aria-label="Wonderful 9 Restaurant & Cafe"
+          >
+            <img
+              src={data.assets.logo}
+              alt="Wonderful 9"
+              className="h-11 w-auto object-contain"
+            />
+          </a>
+
+          {/* Zone 2: 4 Concise Single-Line Nav Links */}
+          <nav
+            className="hidden md:flex items-center gap-9 text-sm font-medium text-[#DECFC0]"
+            aria-label="Primary navigation"
+          >
+            {navItems.map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                className="hover:text-[#E5AC53] transition-colors whitespace-nowrap shrink-0 py-1"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Zone 3: 1 Primary Action Button (+ Mobile Menu Toggle on small viewports) */}
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href="#reserve"
+              className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 btn-amber-gradient rounded-xl text-xs font-semibold tracking-wide whitespace-nowrap shrink-0"
+            >
+              {lang === 'zh' ? '立即预订桌位' : 'Book a Table'}
             </a>
 
             <button
-              className="menuButton"
               type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-navigation"
-              aria-label={mobileOpen ? k.closeMenu : k.openMenu}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="md:hidden p-2.5 rounded-xl border border-[#E8D9C5]/15 text-[#FAF6F0] cursor-pointer"
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle Menu"
             >
-              <MenuToggleIcon open={mobileOpen} />
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        <nav
-          id="mobile-navigation"
-          className={`mobileNav ${mobileOpen ? 'open' : ''}`}
-          aria-label="Mobile navigation"
-        >
-          {k.nav.map(([label, href]) => (
-            <a key={href} href={href} onClick={() => setMobileOpen(false)}>
-              {label}
-              <ArrowRightIcon />
-            </a>
-          ))}
-          <a href="#reserve" onClick={() => setMobileOpen(false)}>
-            {k.book}
-            <ArrowRightIcon />
-          </a>
-        </nav>
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <nav
+            className="md:hidden bg-[#140F0C] border-b border-[#E8D9C5]/12 px-6 py-4 space-y-1"
+            aria-label="Mobile navigation"
+          >
+            {navItems.map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between py-3.5 border-b border-[#E8D9C5]/[0.07] text-sm font-medium text-[#FAF6F0]"
+              >
+                <span>{label}</span>
+                <ArrowRight className="w-4 h-4 text-[#E5AC53]" />
+              </a>
+            ))}
+            <div className="pt-3 flex items-center gap-3">
+              <a
+                href="#reserve"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 py-3 btn-amber-gradient rounded-xl text-center text-xs font-semibold"
+              >
+                {lang === 'zh' ? '预订桌位' : 'Book a Table'}
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setIsAdminOpen(true);
+                }}
+                className="py-3 px-4 rounded-xl border border-[#E8D9C5]/15 text-xs text-[#DECFC0]"
+              >
+                {lang === 'zh' ? '管理后台' : 'Studio'}
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main>
-        <section className="hero" id="top">
-          <div className="heroGlow" aria-hidden="true" />
-          <div className="heroContent">
-            <p className="eyebrow">{k.eyebrow}</p>
-            <h1>
-              <span>{k.heroLine1}</span>
-              <em>{k.heroLine2}</em>
-            </h1>
-            <p className="heroBody">{k.heroBody}</p>
+        {/* HERO SECTION */}
+        <section
+          id="top"
+          className="relative overflow-hidden pt-12 pb-20 lg:pt-16 lg:pb-24"
+        >
+          {/* Subtle warm earth & burnished gold ambient lighting */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 75% 32%, rgba(229, 172, 83, 0.13), transparent 44%), radial-gradient(circle at 18% 58%, rgba(201, 100, 68, 0.08), transparent 40%)',
+            }}
+            aria-hidden="true"
+          />
 
-            <div className="heroButtons">
-              <a
-                className="button buttonPrimary"
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noreferrer"
+          <div className="max-w-[1280px] mx-auto px-6 lg:px-10 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
+              {/* Left Column: High-Contrast Readability & Balanced Proportions (6 cols) */}
+              <div className="lg:col-span-6 flex flex-col justify-center">
+                {/* Unboxed Regional & Live Time Metadata */}
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.1em] text-[#E5AC53] mb-5"
+                >
+                  <span>METRO PRIMA · KEPONG</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {isOpenNow === null
+                      ? lang === 'zh'
+                        ? '每日营业 3:30 PM – 2:00 AM'
+                        : 'Open Daily 3:30 PM – 2:00 AM'
+                      : isOpenNow
+                      ? lang === 'zh'
+                        ? `营业中 · 至凌晨 2:00 (${klTimeStr})`
+                        : `Open Now · Until 2:00 AM (${klTimeStr})`
+                      : lang === 'zh'
+                      ? `今日下午 3:30 开始营业 (${klTimeStr})`
+                      : `Opens at 3:30 PM Today (${klTimeStr})`}
+                  </span>
+                </motion.div>
+
+                <motion.h1
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.75,
+                    delay: 0.08,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight leading-[1.24] text-[#FAF6F0] [text-wrap:balance]"
+                >
+                  {lang === 'zh' ? (
+                    <>
+                      今晚不赶时间，
+                      <span className="block bg-gradient-to-r from-[#F3D791] via-[#E5AC53] to-[#D1933B] bg-clip-text text-transparent font-medium mt-2">
+                        冰啤、美女 PR 与歌声陪你尽兴
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Make tonight unhurried—
+                      <span className="block bg-gradient-to-r from-[#F3D791] via-[#E5AC53] to-[#D1933B] bg-clip-text text-transparent font-medium mt-2">
+                        cold beer, lively PR &amp; open mic
+                      </span>
+                    </>
+                  )}
+                </motion.h1>
+
+                <motion.p
+                  initial={{ opacity: 0, y: 22 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.75,
+                    delay: 0.16,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="text-[15px] sm:text-base text-[#DECFC0] mt-6 max-w-xl leading-[1.85]"
+                >
+                  {lang === 'zh'
+                    ? '位于甲洞 Metro Prima 的深夜聚会主场。无论是点上两桶冰镇生啤、约热情的美女 PR 同桌摇骰祝酒，还是上开放麦高歌一曲、来一局霓虹桌球，这里每天温馨营业至凌晨两点。'
+                    : 'Your late-night gathering lounge in Metro Prima, Kepong. Order ice-cold beer buckets, invite our lively PR hostesses to toast and play dice, take the open-mic karaoke stage, or rack up a frame of snooker until 2:00 AM.'}
+                </motion.p>
+
+                {/* Primary & Secondary Action Buttons */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.75,
+                    delay: 0.24,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="mt-8 flex flex-wrap items-center gap-3.5"
+                >
+                  <a
+                    href="#reserve"
+                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 btn-amber-gradient rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>
+                      {lang === 'zh'
+                        ? '预订 VIP / 美女 PR 桌位'
+                        : 'Book Table or VIP PR'}
+                    </span>
+                  </a>
+
+                  <a
+                    href="#menu"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl earth-pill-surface hover:border-[#E5AC53]/50 hover:text-[#E5AC53] text-[#FAF6F0] text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <span>
+                      {lang === 'zh' ? '查看桶装酒水单' : 'Explore Beer Packages'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </a>
+
+                  <a
+                    href={MAPS_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-3.5 text-xs font-medium text-[#DECFC0] hover:text-[#FAF6F0] transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <MapPin className="w-4 h-4 text-[#E5AC53]" />
+                    <span>{lang === 'zh' ? 'Google 地图导航' : 'Get Directions'}</span>
+                  </a>
+                </motion.div>
+              </div>
+
+              {/* Right Column: Interactive Parallax Storefront & Nightlife Visual (6 cols) */}
+              <motion.div
+                initial={{ opacity: 0, y: 28, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  duration: 0.85,
+                  delay: 0.14,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="lg:col-span-6 relative min-h-[460px] lg:min-h-[520px] flex items-center"
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
+                  const y = ((e.clientY - rect.top) / rect.height - 0.5) * 10;
+                  setHeroTilt({ x, y });
+                }}
+                onMouseLeave={() => setHeroTilt({ x: 0, y: 0 })}
               >
-                <WhatsAppIcon />
-                {k.whatsapp}
-              </a>
-              <a
-                className="button buttonGhost"
-                href={MAPS_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <PinIcon />
-                {k.directions}
-              </a>
+                {/* Main Storefront Frame */}
+                <div
+                  className="w-[84%] ml-auto h-full min-h-[440px] relative rounded-3xl earth-card overflow-hidden transition-transform duration-300 ease-out"
+                  style={{
+                    transform: `translate3d(${heroTilt.x * 0.5}px, ${
+                      heroTilt.y * 0.5
+                    }px, 0)`,
+                  }}
+                >
+                  <ResilientImage
+                    src={data.assets.heroMain}
+                    alt={
+                      lang === 'zh'
+                        ? 'Wonderful 9 Restaurant & Cafe 门店入口'
+                        : 'Wonderful 9 Restaurant & Cafe entrance in Kepong'
+                    }
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D0A08]/90 via-transparent to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute bottom-5 right-6 text-right">
+                    <div className="text-[11px] font-semibold tracking-[0.12em] text-[#E5AC53]">
+                      METRO PRIMA · KEPONG
+                    </div>
+                    <div className="text-xs text-[#FAF6F0]/95 mt-0.5">
+                      46-1, Jln Metro Perdana Barat 3
+                    </div>
+                  </div>
+                </div>
+
+                {/* Overlapping Parallax Inset Frame (Snooker & Karaoke) */}
+                <div
+                  className="w-[46%] aspect-[4/4.5] absolute left-0 bottom-6 z-20 rounded-2xl border-[5px] border-[#0D0A08] bg-[#18130F] shadow-2xl overflow-hidden transition-transform duration-300 ease-out"
+                  style={{
+                    transform: `translate3d(${-heroTilt.x * 0.9}px, ${
+                      -heroTilt.y * 0.9
+                    }px, 0)`,
+                  }}
+                >
+                  <ResilientImage
+                    src={data.assets.heroInset}
+                    alt={
+                      lang === 'zh'
+                        ? 'Wonderful 9 桌球与开放麦现场'
+                        : 'Snooker and Open Mic Karaoke at Wonderful 9'
+                    }
+                    className="w-full h-full object-cover"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[#0D0A08]/90 via-transparent to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute bottom-3.5 left-4 right-4 text-[11px] font-semibold tracking-[0.1em] text-[#FAF6F0]">
+                    美女 PR · 桌球 · 开放麦
+                  </div>
+                </div>
+
+                {/* Soft Rounded Seal Badge */}
+                <div
+                  className="absolute top-5 left-3 z-30 w-20 h-20 rounded-full border border-[#E5AC53]/50 earth-card text-[#E5AC53] flex flex-col items-center justify-center text-center"
+                  aria-hidden="true"
+                >
+                  <span className="text-[9px] font-semibold tracking-widest uppercase">
+                    OPEN
+                  </span>
+                  <strong className="font-display text-2xl font-semibold leading-none my-0.5 text-[#FAF6F0]">
+                    7
+                  </strong>
+                  <small className="text-[9px] font-semibold tracking-widest uppercase">
+                    NIGHTS
+                  </small>
+                </div>
+              </motion.div>
             </div>
 
-            <div className="openStatus" aria-live="polite">
-              <span
-                className={isOpenNow ? 'statusDot open' : 'statusDot'}
+            {/* Full-Width 4-Column Key Venue Strip Below Hero Split */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.75,
+                delay: 0.32,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="mt-16 earth-card rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E8D9C5]/10"
+            >
+              <div className="py-6 px-6 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-[#E5AC53]">
+                  {lang === 'zh' ? '01 · 营业时间' : '01 · Opening Hours'}
+                </span>
+                <p className="text-sm font-medium text-[#FAF6F0] mt-1.5 font-mono tabular-nums">
+                  {lang === 'zh'
+                    ? '每日 15:30 – 凌晨 02:00'
+                    : 'Daily 3:30 PM – 2:00 AM'}
+                </p>
+              </div>
+
+              <div className="py-6 px-6 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-[#E5AC53]">
+                  {lang === 'zh' ? '02 · 美女 PR 派对助兴' : '02 · VIP PR Hostesses'}
+                </span>
+                <p className="text-sm font-medium text-[#FAF6F0] mt-1.5">
+                  {lang === 'zh'
+                    ? '祝酒摇骰 · 合唱互动 · 商务招待'
+                    : 'Toasts, Dice Games & Duets'}
+                </p>
+              </div>
+
+              <div className="py-6 px-6 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-[#E5AC53]">
+                  {lang === 'zh' ? '03 · 开放麦唱 K & 桌球' : '03 · Karaoke & Snooker'}
+                </span>
+                <p className="text-sm font-medium text-[#FAF6F0] mt-1.5">
+                  {lang === 'zh'
+                    ? '巨幕无线双麦 · 专业级霓虹球台'
+                    : 'Live Stage Mics & Neon Tables'}
+                </p>
+              </div>
+
+              <div className="py-6 px-6 flex flex-col justify-between">
+                <span className="text-xs font-semibold text-[#E5AC53]">
+                  {lang === 'zh' ? '04 · 冰桶啤酒特惠' : '04 · Beer Towers & Buckets'}
+                </span>
+                <p className="text-sm font-medium text-[#FAF6F0] mt-1.5 font-mono tabular-nums">
+                  {lang === 'zh'
+                    ? '单桶 RM108 起 · 整箱更划算'
+                    : 'Buckets from RM108 · Full Cartons'}
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* SECTION 1: ASYMMETRIC BENTO NIGHTLIFE SHOWCASE (PR, KARAOKE, SNOOKER, BUFFET) */}
+        <NightlifeBentoGrid />
+
+        {/* SECTION 2: MOTIONSITE-STYLE SCROLLYTELLING BEER POUR & MENU MATRIX */}
+        <BeerScrollStage />
+
+        {/* SECTION 3: CONTINUOUS CUSTOMER HIGHLIGHTS MARQUEE */}
+        <CustomerHighlightsMarquee />
+
+        {/* SECTION 4: INSIDE WONDERFUL 9 GALLERY */}
+        <section
+          id="gallery"
+          className="max-w-[1280px] mx-auto px-6 lg:px-10 py-24 lg:py-32"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-[#E8D9C5]/10">
+            <div className="max-w-2xl">
+              <div className="text-xs font-semibold tracking-[0.14em] text-[#E5AC53] mb-3.5">
+                {lang === 'zh'
+                  ? '04 · 店内实景纪实 · INSIDE THE VENUE'
+                  : '04 · INSIDE WONDERFUL 9 · REAL NIGHTS'}
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-tight leading-[1.22] text-[#FAF6F0] [text-wrap:balance]">
+                {lang === 'zh'
+                  ? '真正的 Wonderful 9 夜晚，越夜越有氛围'
+                  : 'Warm lights, cold glasses, and a room full of energy'}
+              </h2>
+            </div>
+            <p className="text-[15px] leading-[1.8] text-[#DECFC0] max-w-md">
+              {lang === 'zh'
+                ? '暖黄入口、霓虹桌球台、开放麦巨幕与热闹碰杯——所有照片均拍摄于甲洞店内真实空间。点击任意照片可放大检视。'
+                : 'Photographed inside our real Metro Prima venue. Click any photograph below to inspect full screen.'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-12">
+            {data.gallery.map((item, idx) => {
+              const isTall = idx === 0;
+              const title = lang === 'zh' ? item.titleZh : item.titleEn;
+              const caption = lang === 'zh' ? item.captionZh : item.captionEn;
+
+              return (
+                <figure
+                  key={item.id}
+                  onClick={() =>
+                    setLightboxItem({
+                      src: item.image,
+                      title,
+                      caption,
+                    })
+                  }
+                  className={`${
+                    isTall
+                      ? 'lg:col-span-7 lg:row-span-2 min-h-[420px] lg:min-h-[620px]'
+                      : 'lg:col-span-5 min-h-[298px]'
+                  } group relative rounded-3xl earth-card-interactive overflow-hidden cursor-pointer flex flex-col justify-end m-0`}
+                >
+                  <ResilientImage
+                    src={item.image}
+                    alt={title}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[#0D0A08]/92 via-[#0D0A08]/30 to-transparent"
+                    aria-hidden="true"
+                  />
+
+                  <div className="relative z-10 p-6 sm:p-8 flex items-end justify-between gap-4">
+                    <div>
+                      <div className="text-xs font-semibold text-[#E5AC53] tracking-wider">
+                        0{idx + 1} · WONDERFUL 9 KEPONG
+                      </div>
+                      <figcaption className="font-display text-xl sm:text-2xl font-semibold text-[#FAF6F0] mt-1">
+                        {title}
+                      </figcaption>
+                      <p className="text-xs sm:text-sm text-[#DECFC0] mt-1.5 max-w-lg leading-relaxed">
+                        {caption}
+                      </p>
+                    </div>
+                    <span className="p-2.5 rounded-xl bg-[#0D0A08]/80 border border-[#E8D9C5]/15 text-[#FAF6F0] group-hover:border-[#E5AC53] group-hover:text-[#E5AC53] transition-colors shrink-0">
+                      <Maximize2 className="w-4 h-4" />
+                    </span>
+                  </div>
+                </figure>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* SECTION 5: WARM EARTH RESERVATION & PACKAGE BUILDER */}
+        <section
+          id="reserve"
+          className="bg-gradient-to-b from-[#130F0C] via-[#17120E] to-[#110D0A] border-t border-b border-[#E8D9C5]/10 py-20 lg:py-28"
+        >
+          <div className="max-w-[1280px] mx-auto px-6 lg:px-10">
+            <div className="earth-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+              {/* Left Pitch & Live WhatsApp Preview Column (5 cols) */}
+              <div className="lg:col-span-5 p-8 sm:p-11 lg:p-14 bg-gradient-to-b from-[#231B15] via-[#1B1510] to-[#140F0C] flex flex-col justify-between text-[#FAF6F0] border-b lg:border-b-0 lg:border-r border-[#E8D9C5]/10">
+                <div>
+                  <div className="text-xs font-semibold tracking-[0.14em] text-[#E5AC53] mb-3.5">
+                    {lang === 'zh'
+                      ? '05 · 快速订台与 PR 预约 · TABLE & VIP BOOKING'
+                      : '05 · DIRECT WHATSAPP TABLE & PR RESERVATION'}
+                  </div>
+                  <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.24] [text-wrap:balance]">
+                    {lang === 'zh'
+                      ? '把今晚最好的位子留给你们'
+                      : 'Save the best table for your crew'}
+                  </h2>
+                  <p className="text-sm sm:text-[15px] text-[#DECFC0] mt-4 leading-[1.8]">
+                    {lang === 'zh'
+                      ? '选择您偏好的娱乐区域（美女 PR 卡座、开放麦唱 K、霓虹桌球或团体包场）及预选酒水方案。提交后将直接生成 WhatsApp 预订信息发送至店长。'
+                      : 'Select your preferred experience zone (VIP PR Hostess table, Open Mic Karaoke, Snooker, or Group Buffet) and optional drink package. Submitting opens WhatsApp directly with our floor team.'}
+                  </p>
+
+                  {/* Live Message Preview Box */}
+                  <div className="mt-8 p-5 rounded-2xl bg-[#0E0B08]/90 border border-[#E8D9C5]/12">
+                    <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E8D9C5]/10">
+                      <span className="text-xs font-semibold text-[#E5AC53]">
+                        {lang === 'zh'
+                          ? '实时预订信息预览'
+                          : 'Live WhatsApp Message Preview'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyMessage}
+                        className="inline-flex items-center gap-1.5 text-xs text-[#DECFC0] hover:text-[#E5AC53] cursor-pointer"
+                      >
+                        {copiedPreview ? (
+                          <Check className="w-3.5 h-3.5 text-[#6CD17D]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                        <span>{lang === 'zh' ? '复制文本' : 'Copy Text'}</span>
+                      </button>
+                    </div>
+                    <pre className="text-xs font-mono text-[#FAF6F0]/95 whitespace-pre-wrap leading-relaxed">
+                      {formattedWhatsAppMessage}
+                    </pre>
+                  </div>
+                </div>
+
+                <div className="mt-8 pt-6 border-t border-[#E8D9C5]/10 space-y-2">
+                  <a
+                    href={`tel:${PHONE_INT}`}
+                    className="inline-flex items-center gap-2.5 text-lg font-mono font-semibold text-[#E5AC53] hover:underline tabular-nums"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>{PHONE_DISPLAY}</span>
+                  </a>
+                  <p className="text-xs text-[#DECFC0]">
+                    {lang === 'zh'
+                      ? '每日营业 · 下午 3:30 – 凌晨 2:00 · 无需在线预付定金'
+                      : 'Open daily · 3:30 PM – 2:00 AM · No online prepayment required'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Right Interactive Booking Form (7 cols) */}
+              <form
+                onSubmit={handleBookingSubmit}
+                className="lg:col-span-7 bg-[#1A1410] text-[#FAF6F0] p-8 sm:p-11 lg:p-14 flex flex-col justify-center"
+              >
+                {/* Step 1: Experience Zone Selector */}
+                <div className="mb-7">
+                  <label className="block text-xs font-semibold text-[#DECFC0] mb-3">
+                    {lang === 'zh'
+                      ? '1. 选择预订区域'
+                      : '1. Select Experience Zone'}
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        'vip-pr',
+                        'karaoke',
+                        'snooker',
+                        'buffet',
+                        'dining',
+                      ] as (ExperienceCategory | 'dining')[]
+                    ).map((zoneKey) => {
+                      const isSelected = selectedZone === zoneKey;
+                      return (
+                        <button
+                          key={zoneKey}
+                          type="button"
+                          onClick={() => setSelectedZone(zoneKey)}
+                          className={`py-2.5 px-3.5 rounded-xl text-xs font-medium text-left border transition-all cursor-pointer truncate ${
+                            isSelected
+                              ? 'btn-amber-gradient font-semibold border-transparent'
+                              : 'bg-[#120E0B] text-[#DECFC0] border-[#E8D9C5]/12 hover:border-[#E5AC53]/50'
+                          }`}
+                        >
+                          {zoneLabels[zoneKey][lang]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 2: Optional Pre-selected Beer Package */}
+                <div className="mb-7 pb-6 border-b border-[#E8D9C5]/10">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="text-xs font-semibold text-[#DECFC0]">
+                      {lang === 'zh'
+                        ? '2. 预选酒水套餐 (可选)'
+                        : '2. Pre-selected Drink Package (Optional)'}
+                    </span>
+                    {selectedDrink && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDrink(null)}
+                        className="text-xs text-[#E5AC53] hover:underline cursor-pointer"
+                      >
+                        {lang === 'zh' ? '清除重选' : 'Clear Selection'}
+                      </button>
+                    )}
+                  </div>
+
+                  {selectedDrink ? (
+                    <div className="p-3.5 rounded-xl bg-[#120E0B] border border-[#E5AC53]/45 text-[#FAF6F0] flex items-center justify-between gap-4">
+                      <span className="text-xs sm:text-sm font-medium">
+                        {selectedDrink.brand} ·{' '}
+                        {lang === 'zh'
+                          ? selectedDrink.tierLabelZh
+                          : selectedDrink.tierLabelEn}
+                      </span>
+                      <span className="font-mono text-sm font-semibold text-[#E5AC53] tabular-nums">
+                        {selectedDrink.price}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {data.drinks.slice(0, 4).map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedDrink({
+                              brand: d.brand,
+                              tierLabelZh: '2 桶组合 (2-Bucket Combo)',
+                              tierLabelEn: '2 Buckets Combo',
+                              price: d.bucket2,
+                            })
+                          }
+                          className="px-3.5 py-2 rounded-xl bg-[#120E0B] border border-[#E8D9C5]/12 text-xs text-[#DECFC0] hover:border-[#E5AC53] hover:text-[#E5AC53] transition-colors cursor-pointer"
+                        >
+                          + {d.brand} 2 {lang === 'zh' ? '桶' : 'Buckets'} ({d.bucket2})
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 3: Guest Contact & Schedule Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-[#DECFC0] mb-2">
+                      {lang === 'zh' ? '您的称呼 *' : 'Your Name *'}
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      placeholder={
+                        lang === 'zh' ? '怎么称呼你？' : 'What should we call you?'
+                      }
+                      className="w-full px-4 py-3 rounded-xl bg-[#110D0A] border border-[#E8D9C5]/15 text-sm text-[#FAF6F0] placeholder-[#8A7B6D] focus:border-[#E5AC53] focus:outline-none transition-colors"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-[#DECFC0] mb-2">
+                      {lang === 'zh' ? '联系电话 *' : 'Phone Number *'}
+                    </span>
+                    <input
+                      type="tel"
+                      required
+                      value={guestPhone}
+                      onChange={(e) => setGuestPhone(e.target.value)}
+                      placeholder={
+                        lang === 'zh' ? '例如 012-345 6789' : 'e.g. 012-345 6789'
+                      }
+                      className="w-full px-4 py-3 rounded-xl bg-[#110D0A] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#FAF6F0] placeholder-[#8A7B6D] focus:border-[#E5AC53] focus:outline-none transition-colors"
+                    />
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-[#DECFC0] mb-2">
+                      {lang === 'zh' ? '聚会人数 *' : 'Party Size *'}
+                    </span>
+                    <select
+                      value={partySize}
+                      onChange={(e) => setPartySize(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-[#110D0A] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#FAF6F0] focus:border-[#E5AC53] focus:outline-none transition-colors"
+                    >
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={String(n)}>
+                          {n} {lang === 'zh' ? '位宾客' : 'guests'}
+                        </option>
+                      ))}
+                      <option value="12+">
+                        12+ ({lang === 'zh' ? '大型派对/包场' : 'Large Group'})
+                      </option>
+                    </select>
+                  </label>
+
+                  <label className="block">
+                    <span className="block text-xs font-semibold text-[#DECFC0] mb-2">
+                      {lang === 'zh' ? '预订日期 *' : 'Date *'}
+                    </span>
+                    <input
+                      type="date"
+                      min={todayStr}
+                      required
+                      value={bookingDate}
+                      onChange={(e) => setBookingDate(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-[#110D0A] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#FAF6F0] focus:border-[#E5AC53] focus:outline-none transition-colors"
+                    />
+                  </label>
+
+                  <label className="block sm:col-span-2">
+                    <span className="block text-xs font-semibold text-[#DECFC0] mb-2">
+                      {lang === 'zh' ? '预计到店时间 *' : 'Arrival Time *'}
+                    </span>
+                    <select
+                      value={bookingTime}
+                      onChange={(e) => setBookingTime(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl bg-[#110D0A] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#FAF6F0] focus:border-[#E5AC53] focus:outline-none transition-colors"
+                    >
+                      {[
+                        '15:30',
+                        '16:30',
+                        '17:30',
+                        '18:30',
+                        '19:30',
+                        '20:30',
+                        '21:30',
+                        '22:30',
+                        '23:30',
+                        '00:30',
+                        '01:30',
+                      ].map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block sm:col-span-2">
+                    <span className="block text-xs font-semibold text-[#DECFC0] mb-2">
+                      {lang === 'zh'
+                        ? '备注需求（如指定美女 PR 人数、生日布置、桌球台旁座位）'
+                        : 'Special Requests (PR hostess count, birthday setup, snooker side)'}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={bookingNote}
+                      onChange={(e) => setBookingNote(e.target.value)}
+                      placeholder={
+                        lang === 'zh'
+                          ? '例如：需要 3 位美女 PR 陪侍祝酒、靠近开放麦舞台...'
+                          : 'e.g. Requesting 3 PR hostesses for our table, near karaoke stage...'
+                      }
+                      className="w-full px-4 py-3 rounded-xl bg-[#110D0A] border border-[#E8D9C5]/15 text-sm text-[#FAF6F0] placeholder-[#8A7B6D] focus:border-[#E5AC53] focus:outline-none transition-colors"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  className="mt-8 w-full py-4 px-6 rounded-xl btn-amber-gradient text-sm font-semibold flex items-center justify-between cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <MessageCircle className="w-4 h-4" />
+                    {lang === 'zh'
+                      ? '发送 WhatsApp 预订确认'
+                      : 'Send Booking via WhatsApp'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 5: VISIT & LOCATION */}
+        <section
+          id="visit"
+          className="max-w-[1280px] mx-auto px-6 lg:px-10 py-24 lg:py-32"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
+            <div className="lg:col-span-6 relative min-h-[440px] rounded-3xl earth-card overflow-hidden">
+              <ResilientImage
+                src={data.assets.visitStorefront}
+                alt="Wonderful 9 Restaurant & Cafe Storefront"
+                className="w-full h-full object-cover"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-[#0D0A08]/88 via-transparent to-transparent"
                 aria-hidden="true"
               />
-              {isOpenNow === null ? k.openDaily : isOpenNow ? k.openNow : k.closedNow}
+              <div className="absolute bottom-6 left-6 flex items-center gap-2.5 text-sm font-medium text-[#FAF6F0]">
+                <MapPin className="w-5 h-5 text-[#E5AC53]" />
+                <span>46-1, Jln Metro Perdana Barat 3 · Kepong</span>
+              </div>
             </div>
-          </div>
 
-          <div className="heroVisual" aria-label="Wonderful 9 venue">
-            <div className="heroPhotoMain">
-              <img
-                src="/images/wonderful-9-storefront.png"
-                alt={
-                  lang === 'zh'
-                    ? 'Wonderful 9 位于 Kepong 的暖色入口'
-                    : 'Warmly lit entrance to Wonderful 9 in Kepong'
-                }
-              />
-            </div>
-            <div className="heroPhotoInset">
-              <img
-                src="/images/open-mic-singer.png"
-                alt={
-                  lang === 'zh'
-                    ? 'Wonderful 9 的霓虹桌球桌'
-                    : 'Neon-lit snooker table at Wonderful 9'
-                }
-              />
-              <span>SNOOKER · 唱 K</span>
-            </div>
-            <div className="heroStamp" aria-hidden="true">
-              <span>OPEN</span>
-              <strong>7</strong>
-              <small>DAYS</small>
-            </div>
-          </div>
-        </section>
+            <div className="lg:col-span-6 flex flex-col justify-center">
+              <div className="text-xs font-semibold tracking-[0.14em] text-[#E5AC53] mb-3.5">
+                {lang === 'zh' ? '05 · 门店坐标 · FIND US IN KEPONG' : '05 · FIND US'}
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold tracking-tight leading-[1.22] text-[#FAF6F0]">
+                {lang === 'zh'
+                  ? '就在甲洞 Metro Prima 核心街区'
+                  : 'Right in the heart of Metro Prima, Kepong'}
+              </h2>
 
-        <section className="factBar" aria-label="Key venue information">
-          <div>
-            <ClockIcon />
-            <span>{k.openDaily}</span>
-          </div>
-          <div>
-            <PinIcon />
-            <span>Metro Prima · Kepong</span>
-          </div>
-          <div>
-            <WhatsAppIcon />
-            <span>Karaoke · Snooker · Dine-in</span>
-          </div>
-        </section>
-
-        <section className="experience section" id="experience">
-          <div className="sectionIntro">
-            <p className="sectionLabel">{k.featureLabel}</p>
-            <h2>{k.featureTitle}</h2>
-            <p>{k.featureBody}</p>
-          </div>
-
-          <div className="experienceGrid">
-            {k.experiences.map((exp, index) => (
-              <article key={exp.kicker} className="experienceCard">
-                <img
-                  src={EXPERIENCE_IMAGES[index].src}
-                  alt={lang === 'zh' ? EXPERIENCE_IMAGES[index].altZh : EXPERIENCE_IMAGES[index].altEn}
-                />
-                <div className="cardShade" aria-hidden="true" />
-                <div className="cardCopy">
-                  <span>{exp.kicker}</span>
-                  <h3>{exp.title}</h3>
-                  <p>{exp.body}</p>
+              <dl className="mt-8 divide-y divide-[#E8D9C5]/10 border-t border-b border-[#E8D9C5]/10">
+                <div className="py-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <dt className="text-xs font-semibold text-[#E5AC53]">
+                    {lang === 'zh' ? '门店地址' : 'Address'}
+                  </dt>
+                  <dd className="sm:col-span-2 text-sm text-[#DECFC0] leading-relaxed">
+                    46-1, Jln Metro Perdana Barat 3, Taman Usahawan Kepong, 52100 Kuala
+                    Lumpur, Malaysia
+                  </dd>
                 </div>
-              </article>
-            ))}
-          </div>
-        </section>
 
-        <section className="menuSection" id="menu">
-          <div className="menuInner">
-            <div className="menuHeader">
-              <div>
-                <p className="sectionLabel dark">{k.menuLabel}</p>
-                <h2>{k.menuTitle}</h2>
-              </div>
-              <p>{k.menuBody}</p>
-            </div>
-
-            <div className="menuTableWrap">
-              <div className="menuTable" role="table" aria-label={k.menuLabel}>
-                <div className="menuRow menuHead" role="row">
-                  <span role="columnheader">{k.brand}</span>
-                  <span role="columnheader">{k.bucket}</span>
-                  <span role="columnheader">{k.combo}</span>
-                  <span role="columnheader">{k.carton}</span>
+                <div className="py-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <dt className="text-xs font-semibold text-[#E5AC53]">
+                    {lang === 'zh' ? '营业时间' : 'Opening Hours'}
+                  </dt>
+                  <dd className="sm:col-span-2 text-sm text-[#DECFC0] font-mono tabular-nums">
+                    {lang === 'zh' ? '星期一至星期日' : 'Monday to Sunday'} · 3:30 PM –
+                    2:00 AM
+                  </dd>
                 </div>
-                {DRINKS_MENU.map((item) => (
-                  <div key={item.brand} className="menuRow" role="row">
-                    <strong role="cell">{item.brand}</strong>
-                    <span role="cell">{item.bucket}</span>
-                    <span role="cell">{item.combo}</span>
-                    <span role="cell">{item.carton ?? k.unavailable}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
 
-            <p className="menuNote">{k.menuNote}</p>
+                <div className="py-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <dt className="text-xs font-semibold text-[#E5AC53]">
+                    {lang === 'zh' ? '订台热线' : 'Direct Call'}
+                  </dt>
+                  <dd className="sm:col-span-2 text-sm font-mono tabular-nums">
+                    <a
+                      href={`tel:${PHONE_INT}`}
+                      className="text-[#FAF6F0] underline decoration-[#E8D9C5]/30 hover:text-[#E5AC53]"
+                    >
+                      {PHONE_DISPLAY}
+                    </a>
+                  </dd>
+                </div>
 
-            <div className="groupFeature">
-              <div className="groupImage">
-                <img
-                  src="/images/buffet-pr-event.png"
-                  alt={
-                    lang === 'zh'
-                      ? 'Wonderful 9 聚会自助餐菜品'
-                      : 'Buffet food prepared for a group event at Wonderful 9'
-                  }
-                />
-              </div>
-              <div className="groupCopy">
-                <p>{k.foodKicker}</p>
-                <h3>{k.foodTitle}</h3>
-                <span>{k.foodBody}</span>
-                <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
-                  {k.planNight}
-                  <ArrowRightIcon />
+                <div className="py-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <dt className="text-xs font-semibold text-[#E5AC53]">
+                    {lang === 'zh' ? '电子邮箱' : 'Email'}
+                  </dt>
+                  <dd className="sm:col-span-2 text-sm font-mono">
+                    <a
+                      href={`mailto:${EMAIL}`}
+                      className="text-[#FAF6F0] underline decoration-[#E8D9C5]/30 hover:text-[#E5AC53]"
+                    >
+                      {EMAIL}
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-8 flex flex-wrap gap-3.5">
+                <a
+                  href={MAPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl btn-amber-gradient text-xs font-semibold"
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span>
+                    {lang === 'zh' ? '在 Google 地图打开导航' : 'Open in Google Maps'}
+                  </span>
                 </a>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAdminOpen(true)}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl earth-pill-surface text-xs text-[#DECFC0] hover:border-[#E5AC53] hover:text-[#E5AC53] transition-colors cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span>
+                    {lang === 'zh'
+                      ? '打开价格与图片工作台'
+                      : 'Open Price & Image Dashboard'}
+                  </span>
+                </button>
               </div>
             </div>
-          </div>
-        </section>
-
-        <section className="gallery section" id="gallery">
-          <div className="galleryIntro">
-            <p className="sectionLabel">{k.galleryLabel}</p>
-            <h2>{k.galleryTitle}</h2>
-            <p>{k.galleryBody}</p>
-          </div>
-
-          <div className="galleryGrid">
-            <figure className="galleryTall">
-              <img
-                src="/images/custom-image.jpg.png"
-                alt={
-                  lang === 'zh'
-                    ? 'Wonderful 9 热闹的店内聚会'
-                    : 'A lively gathering inside Wonderful 9'
-                }
-              />
-            </figure>
-            <figure>
-              <img
-                src="/images/open-hours-snooker.png"
-                alt={lang === 'zh' ? '客人在 Wonderful 9 唱歌' : 'Guests singing at Wonderful 9'}
-              />
-            </figure>
-            <figure>
-              <img
-                src="/images/open-mic-singer.png"
-                alt={
-                  lang === 'zh'
-                    ? 'Wonderful 9 的桌球台'
-                    : 'The snooker table at Wonderful 9'
-                }
-              />
-            </figure>
-          </div>
-        </section>
-
-        <section className="reservation" id="reserve">
-          <div className="reservationPitch">
-            <p className="sectionLabel">{k.reserveLabel}</p>
-            <h2>{k.reserveTitle}</h2>
-            <p>{k.reserveBody}</p>
-            <div className="reservationContact">
-              <a href={`tel:${PHONE_INT}`}>
-                <PhoneIcon />
-                {PHONE_DISPLAY}
-              </a>
-              <span>{k.openDaily}</span>
-            </div>
-          </div>
-
-          <form className="bookingForm" onSubmit={handleBookingSubmit}>
-            <div className="formGrid">
-              <label>
-                <span>{k.fields.name}</span>
-                <input
-                  name="name"
-                  type="text"
-                  placeholder={k.placeholders.name}
-                  autoComplete="name"
-                  required
-                />
-              </label>
-
-              <label>
-                <span>{k.fields.phone}</span>
-                <input
-                  name="phone"
-                  type="tel"
-                  placeholder={k.placeholders.phone}
-                  autoComplete="tel"
-                  inputMode="tel"
-                  required
-                />
-              </label>
-
-              <label>
-                <span>{k.fields.party}</span>
-                <select name="party" defaultValue="4" required>
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((num) => (
-                    <option key={num} value={num}>
-                      {num} {k.guests}
-                    </option>
-                  ))}
-                  <option value="12+">12+</option>
-                </select>
-              </label>
-
-              <label>
-                <span>{k.fields.date}</span>
-                <input name="date" type="date" min={todayStr} required />
-              </label>
-
-              <label className="fullWidth">
-                <span>{k.fields.time}</span>
-                <select name="time" defaultValue="20:30" required>
-                  {[
-                    '15:30',
-                    '16:30',
-                    '17:30',
-                    '18:30',
-                    '19:30',
-                    '20:30',
-                    '21:30',
-                    '22:30',
-                    '23:30',
-                    '00:30',
-                    '01:30',
-                  ].map((time) => (
-                    <option key={time} value={time}>
-                      {time}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="fullWidth">
-                <span>{k.fields.note}</span>
-                <textarea
-                  name="note"
-                  rows={3}
-                  placeholder={k.placeholders.note}
-                />
-              </label>
-            </div>
-
-            <button className="formSubmit" type="submit">
-              <WhatsAppIcon />
-              {k.sendBooking}
-              <ArrowRightIcon />
-            </button>
-            <p className="formNote">{k.formNote}</p>
-          </form>
-        </section>
-
-        <section className="visit section" id="visit">
-          <div className="visitPhoto">
-            <img
-              src="/images/wonderful-9-storefront.png"
-              alt={
-                lang === 'zh'
-                  ? 'Wonderful 9 Restaurant & Cafe 的入口'
-                  : 'Entrance to Wonderful 9 Restaurant & Cafe'
-              }
-            />
-            <div className="visitPin">
-              <PinIcon />
-              <span>46-1</span>
-            </div>
-          </div>
-
-          <div className="visitInfo">
-            <p className="sectionLabel">{k.visitLabel}</p>
-            <h2>{k.visitTitle}</h2>
-            <dl>
-              <div>
-                <dt>{k.address}</dt>
-                <dd>46-1, Jln Metro Perdana Barat 3, Taman Usahawan Kepong, 52100 Kuala Lumpur</dd>
-              </div>
-              <div>
-                <dt>{k.hours}</dt>
-                <dd>
-                  {k.everyDay}
-                  <br />
-                  3:30 PM – 2:00 AM
-                </dd>
-              </div>
-              <div>
-                <dt>{k.call}</dt>
-                <dd>
-                  <a href={`tel:${PHONE_INT}`}>{PHONE_DISPLAY}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>{k.email}</dt>
-                <dd>
-                  <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-                </dd>
-              </div>
-            </dl>
-            <a
-              className="button buttonPrimary visitButton"
-              href={MAPS_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <PinIcon />
-              {k.openMaps}
-            </a>
           </div>
         </section>
       </main>
 
-      <footer>
-        <div className="footerInner">
-          <div>
-            <img
-              src="/images/wonderful-9-logo.png"
-              width="958"
-              height="440"
-              alt="Wonderful 9 Restaurant & Cafe"
-            />
-            <p>{k.footerLine}</p>
+      {/* QUIET EDITORIAL FOOTER */}
+      <footer className="border-t border-[#E8D9C5]/10 bg-[#0A0806]">
+        <div className="max-w-[1280px] mx-auto px-6 lg:px-10 py-16">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-10 pb-12 border-b border-[#E8D9C5]/[0.08]">
+            <div>
+              <img
+                src={data.assets.logo}
+                alt="Wonderful 9 Restaurant & Cafe"
+                className="h-14 w-auto object-contain"
+              />
+              <p className="text-xs text-[#A69686] mt-4">
+                {lang === 'zh'
+                  ? '冰镇生啤 · 美女 PR 助兴 · 开放麦唱 K · 霓虹桌球 · 聚到凌晨两点'
+                  : 'Ice-Cold Beer · VIP PR Hostesses · Open Mic Karaoke · Snooker Until 2 AM'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 text-xs text-[#DECFC0]">
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-[#E5AC53]"
+              >
+                Metro Prima · Kepong
+              </a>
+              <span className="text-[#E8D9C5]/20" aria-hidden="true">
+                ·
+              </span>
+              <a href={`tel:${PHONE_INT}`} className="font-mono hover:text-[#E5AC53]">
+                {PHONE_DISPLAY}
+              </a>
+              <span className="text-[#E8D9C5]/20" aria-hidden="true">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAdminOpen(true)}
+                className="inline-flex items-center gap-1.5 text-[#E5AC53] font-semibold hover:underline cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'zh'
+                    ? '店长后台 (改价/换图)'
+                    : 'Manager Dashboard (Edit Prices/Photos)'}
+                </span>
+              </button>
+            </div>
           </div>
 
-          <div className="footerLinks">
-            <a href={MAPS_URL} target="_blank" rel="noreferrer">
-              Metro Prima · Kepong
-            </a>
-            <a href={`tel:${PHONE_INT}`}>{PHONE_DISPLAY}</a>
-            <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          <div className="pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#8A7B6D]">
+            <p>© {new Date().getFullYear()} Wonderful 9 Restaurant &amp; Cafe.</p>
+            <p>46-1, Jln Metro Perdana Barat 3, 52100 Kuala Lumpur</p>
           </div>
-
-          <p className="copyright">
-            © {new Date().getFullYear()} Wonderful 9 Restaurant & Cafe
-          </p>
         </div>
       </footer>
 
-      <div className="mobileActionBar">
-        <a href={`tel:${PHONE_INT}`}>
-          <PhoneIcon />
-          {k.mobileCall}
+      {/* Mobile Bottom Sticky Action Bar (<= 15% mobile sticky cap) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[#0D0A08]/95 backdrop-blur-md border-t border-[#E8D9C5]/12 grid grid-cols-12 px-2.5 py-1.5 gap-2">
+        <a
+          href={`tel:${PHONE_INT}`}
+          className="col-span-4 rounded-xl earth-pill-surface text-[#FAF6F0] text-xs font-medium flex items-center justify-center gap-1.5"
+        >
+          <Phone className="w-3.5 h-3.5 text-[#E5AC53]" />
+          <span>{lang === 'zh' ? '电话' : 'Call'}</span>
         </a>
-        <a href={WHATSAPP_URL} target="_blank" rel="noreferrer">
-          <WhatsAppIcon />
-          {k.mobileBook}
+        <a
+          href="#reserve"
+          className="col-span-8 rounded-xl btn-amber-gradient text-xs font-semibold flex items-center justify-center gap-2"
+        >
+          <MessageCircle className="w-3.5 h-3.5" />
+          <span>{lang === 'zh' ? 'WhatsApp 预订桌位' : 'Book on WhatsApp'}</span>
         </a>
       </div>
-    </>
+
+      {/* Lightbox Modal for Gallery Inspection */}
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-[190] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setLightboxItem(null)}
+        >
+          <div
+            className="max-w-4xl w-full earth-card rounded-3xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative aspect-[16/10] bg-black">
+              <ResilientImage
+                src={lightboxItem.src}
+                alt={lightboxItem.title}
+                className="w-full h-full object-contain"
+              />
+              <button
+                type="button"
+                onClick={() => setLightboxItem(null)}
+                className="absolute top-4 right-4 p-2 rounded-xl bg-black/70 text-white hover:text-[#E5AC53] cursor-pointer"
+                aria-label="Close preview"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 flex items-center justify-between gap-4">
+              <div>
+                <h4 className="font-display text-xl font-semibold text-[#FAF6F0]">
+                  {lightboxItem.title}
+                </h4>
+                <p className="text-xs text-[#DECFC0] mt-1">{lightboxItem.caption}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxItem(null)}
+                className="px-4 py-2 rounded-xl border border-[#E8D9C5]/15 text-xs text-[#DECFC0] cursor-pointer"
+              >
+                {lang === 'zh' ? '关闭' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Feedback Banner */}
+      {toastMessage && (
+        <div className="fixed bottom-16 md:bottom-6 right-6 z-[250] rounded-xl btn-amber-gradient px-5 py-3 text-xs font-semibold shadow-2xl flex items-center gap-2">
+          <Check className="w-4 h-4" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Admin Studio Modal Workbench */}
+      <AdminDashboard />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <SiteDataProvider>
+      <StorefrontContent />
+    </SiteDataProvider>
   );
 }
 
