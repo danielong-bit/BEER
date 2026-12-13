@@ -85,7 +85,7 @@ export const AdminDashboard: React.FC = () => {
   const [evtTimeZh, setEvtTimeZh] = useState('下午 3:30 起');
   const [evtHighlightZh, setEvtHighlightZh] = useState('自助餐 · 冰啤畅饮');
   const [evtDressZh, setEvtDressZh] = useState('自由装著');
-  const [evtPoster, setEvtPoster] = useState('/images/event-nye-2027.jpg');
+  const [evtPoster, setEvtPoster] = useState('https://lh3.googleusercontent.com/d/1V4BEY-M2CcHFeeWDoVJ-457z1nexoF36');
 
   // Add drink form
   const [showAddDrink, setShowAddDrink] = useState(false);
@@ -201,7 +201,7 @@ export const AdminDashboard: React.FC = () => {
       bucket1: newBucket1.trim() || 'RM108',
       bucket2: newBucket2.trim() || 'RM210',
       carton: newCarton.trim() ? newCarton.trim() : null,
-      image: newStyle === 'stout' ? '/images/beer-guinness.jpg' : '/images/beer-tiger.jpg',
+      image: newStyle === 'stout' ? 'https://lh3.googleusercontent.com/d/1lZiHf--B1_yil2TFh0I2zo5j2nojTgag' : 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq',
       liquidColor: newStyle === 'stout' ? '#1B110C' : '#E5AC53',
       foamColor: newStyle === 'stout' ? '#E8D5B7' : '#FAF3E6',
       taglineZh: newTaglineZh,
@@ -521,9 +521,11 @@ export const AdminDashboard: React.FC = () => {
                           }}
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#070605] via-[#070605]/40 to-[#070605]/15 pointer-events-none" />
+                        {/* Simulated Navbar Bar */}
                         <div className="absolute top-2.5 inset-x-3 h-5 rounded-lg bg-black/55 backdrop-blur-md border border-white/10 pointer-events-none flex items-center px-2">
                           <span className="w-8 h-1.5 rounded-full bg-[#F0B857]/70" />
                         </div>
+                        {/* Simulated Hero Headline */}
                         <div className="absolute bottom-3 left-3.5 pointer-events-none">
                           <div className="text-[11px] font-display font-semibold text-white">
                             今晚不赶时间
@@ -1051,7 +1053,7 @@ export const AdminDashboard: React.FC = () => {
                               title={lang === 'zh' ? '更换啤酒照片' : 'Upload beer photo'}
                             >
                               <ResilientImage
-                                src={drink.image || '/images/beer-tiger.jpg'}
+                                src={drink.image || 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq'}
                                 alt={drink.brand}
                                 className="w-full h-full object-cover"
                               />

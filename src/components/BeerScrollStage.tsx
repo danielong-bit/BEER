@@ -107,7 +107,7 @@ export const BeerScrollStage: React.FC = () => {
                   className="absolute inset-0"
                 >
                   <ResilientImage
-                    src={activeDrink.image || '/images/beer-tiger.jpg'}
+                    src={activeDrink.image || 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq'}
                     alt={activeDrink.brand}
                     className="w-full h-full object-cover object-center"
                   />
@@ -190,7 +190,7 @@ export const BeerScrollStage: React.FC = () => {
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#0B0907] border border-[#FAF0E0]/15 shrink-0">
                           <ResilientImage
-                            src={drink.image || '/images/beer-tiger.jpg'}
+                            src={drink.image || 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq'}
                             alt={drink.brand}
                             className="w-full h-full object-cover"
                           />

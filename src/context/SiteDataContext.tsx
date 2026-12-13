@@ -202,7 +202,7 @@ export const DEFAULT_EVENTS: SpecialEvent[] = [
     highlightEn: 'Festive Buffet · Ice-Cold Beer',
     dressCodeZh: '红 · 白 (Red & White)',
     dressCodeEn: 'Red & White',
-    poster: '/images/event-christmas-2026.jpg',
+    poster: 'https://lh3.googleusercontent.com/d/1536Usso5EilHwnHyqnq3EIBNzo59o_qx',
     accentColor: '#E54D4D',
   },
   {
@@ -221,17 +221,17 @@ export const DEFAULT_EVENTS: SpecialEvent[] = [
     highlightEn: 'Grand Buffet · Midnight Countdown',
     dressCodeZh: '自由派对装著',
     dressCodeEn: 'Free & Festive',
-    poster: '/images/event-nye-2027.jpg',
+    poster: 'https://lh3.googleusercontent.com/d/1V4BEY-M2CcHFeeWDoVJ-457z1nexoF36',
     accentColor: '#F0B857',
     secondaryPhone: '+60 19-757 6875',
   },
 ];
 
 const DEFAULT_DRINK_IMAGES: Record<string, string> = {
-  tiger: '/images/beer-tiger.jpg',
-  carlsberg: '/images/beer-carlsberg.jpg',
-  heineken: '/images/beer-heineken.jpg',
-  guinness: '/images/beer-guinness.jpg',
+  tiger: 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq',
+  carlsberg: 'https://lh3.googleusercontent.com/d/1z2h6X4VVLL3gzO8g54yRx6eL4950r48H',
+  heineken: 'https://lh3.googleusercontent.com/d/1Fx3kww_IZocSMbVqmIK4zc6s98mJ-f1B',
+  guinness: 'https://lh3.googleusercontent.com/d/1lZiHf--B1_yil2TFh0I2zo5j2nojTgag',
 };
 
 export const DEFAULT_CMS_DATA: CMSData = {
@@ -257,7 +257,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM108',
       bucket2: 'RM210',
       carton: 'RM410',
-      image: '/images/beer-tiger.jpg',
+      image: 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq',
       liquidColor: '#E5A93C',
       foamColor: '#FAF3E6',
       taglineZh: '金奖拉格 · 冰爽利落',
@@ -276,7 +276,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM108',
       bucket2: 'RM210',
       carton: 'RM410',
-      image: '/images/beer-carlsberg.jpg',
+      image: 'https://lh3.googleusercontent.com/d/1z2h6X4VVLL3gzO8g54yRx6eL4950r48H',
       liquidColor: '#D99B26',
       foamColor: '#FBF6EC',
       taglineZh: '丹麦皮尔森 · 顺滑回甘',
@@ -295,7 +295,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM128',
       bucket2: 'RM256',
       carton: null,
-      image: '/images/beer-heineken.jpg',
+      image: 'https://lh3.googleusercontent.com/d/1Fx3kww_IZocSMbVqmIK4zc6s98mJ-f1B',
       liquidColor: '#36B368',
       foamColor: '#FFFDF9',
       taglineZh: '全麦芽 · 清冽微苦',
@@ -314,7 +314,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM128',
       bucket2: 'RM256',
       carton: null,
-      image: '/images/beer-guinness.jpg',
+      image: 'https://lh3.googleusercontent.com/d/1lZiHf--B1_yil2TFh0I2zo5j2nojTgag',
       liquidColor: '#3D251A',
       foamColor: '#E8D5B7',
       taglineZh: '深焙黑麦 · 绵密醇厚',
@@ -613,21 +613,36 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const LEGACY_URL_MAP: Record<string, string> = {
+          '/images/beer-tiger.jpg': 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq',
+          '/images/beer-carlsberg.jpg': 'https://lh3.googleusercontent.com/d/1z2h6X4VVLL3gzO8g54yRx6eL4950r48H',
+          '/images/beer-heineken.jpg': 'https://lh3.googleusercontent.com/d/1Fx3kww_IZocSMbVqmIK4zc6s98mJ-f1B',
+          '/images/beer-guinness.jpg': 'https://lh3.googleusercontent.com/d/1lZiHf--B1_yil2TFh0I2zo5j2nojTgag',
+          '/images/event-christmas-2026.jpg': 'https://lh3.googleusercontent.com/d/1536Usso5EilHwnHyqnq3EIBNzo59o_qx',
+          '/images/event-nye-2027.jpg': 'https://lh3.googleusercontent.com/d/1V4BEY-M2CcHFeeWDoVJ-457z1nexoF36',
+        };
+        const upgradeUrl = (url?: string) => (url && LEGACY_URL_MAP[url]) || url;
+
         const hydratedDrinks: DrinkPackage[] = Array.isArray(parsed.drinks)
           ? parsed.drinks.map((d: DrinkPackage) => ({
               ...d,
-              image: d.image || DEFAULT_DRINK_IMAGES[d.id] || '/images/beer-tiger.jpg',
+              image: upgradeUrl(d.image) || DEFAULT_DRINK_IMAGES[d.id] || 'https://lh3.googleusercontent.com/d/1zlUD3uKfENok_jv6ipIOxZ9SuHITSUsq',
             }))
           : DEFAULT_CMS_DATA.drinks;
+
+        const hydratedEvents: SpecialEvent[] =
+          Array.isArray(parsed.events) && parsed.events.length > 0
+            ? parsed.events.map((e: SpecialEvent) => ({
+                ...e,
+                poster: upgradeUrl(e.poster) || e.poster,
+              }))
+            : DEFAULT_EVENTS;
 
         return {
           ...DEFAULT_CMS_DATA,
           ...parsed,
           drinks: hydratedDrinks,
-          events:
-            Array.isArray(parsed.events) && parsed.events.length > 0
-              ? parsed.events
-              : DEFAULT_EVENTS,
+          events: hydratedEvents,
           assets: { ...DEFAULT_CMS_DATA.assets, ...(parsed.assets || {}) },
           heroFraming: { ...DEFAULT_HERO_FRAMING, ...(parsed.heroFraming || {}) },
           venue: { ...DEFAULT_VENUE_SETTINGS, ...(parsed.venue || {}) },
