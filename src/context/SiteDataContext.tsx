@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 
 export type BeerStyle = 'lager' | 'stout' | 'wheat';
 
@@ -18,6 +18,7 @@ export interface DrinkPackage {
   noteZh: string;
   noteEn: string;
   featured?: boolean;
+  soldOut?: boolean;
 }
 
 export type ExperienceCategory = 'vip-pr' | 'karaoke' | 'snooker' | 'buffet';
@@ -74,6 +75,21 @@ export interface TestimonialHighlight {
   highlightTagEn: string;
 }
 
+export interface VenueSettings {
+  name: string;
+  address: string;
+  shortAddress: string;
+  phoneDisplay: string;
+  phoneInt: string;
+  whatsappNumber: string;
+  email: string;
+  hoursDisplay: string;
+  mapsUrl: string;
+  wazeUrl: string;
+  embedMapUrl: string;
+  statusOverride: 'auto' | 'open' | 'closed';
+}
+
 export interface CMSData {
   drinks: DrinkPackage[];
   experiences: BentoExperience[];
@@ -82,6 +98,7 @@ export interface CMSData {
   assets: SiteAssets;
   promoBannerZh: string;
   promoBannerEn: string;
+  venue: VenueSettings;
 }
 
 export interface SelectedDrinkChoice {
@@ -91,12 +108,51 @@ export interface SelectedDrinkChoice {
   price: string;
 }
 
+export interface TabItem {
+  key: string;
+  drinkId: string;
+  brand: string;
+  tierKey: 'bucket1' | 'bucket2' | 'carton';
+  tierLabelZh: string;
+  tierLabelEn: string;
+  unitPriceStr: string;
+  unitPriceNum: number;
+  qty: number;
+}
+
 const STORAGE_KEY = 'wonderful9_cms_v1';
+const PIN_STORAGE_KEY = 'wonderful9_admin_pin_v1';
+const DEFAULT_PIN = '5848';
+
+export function parsePriceRM(priceStr: string | null | undefined): number {
+  if (!priceStr) return 0;
+  const cleaned = priceStr.replace(/[^0-9.]/g, '');
+  const n = Number.parseFloat(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+export const DEFAULT_VENUE_SETTINGS: VenueSettings = {
+  name: 'Wonderful 9 Restaurant & Cafe',
+  address: '46-1, Jln Metro Perdana Barat 3, Taman Usahawan Kepong, 52100 Kuala Lumpur, Malaysia',
+  shortAddress: '46-1, Jln Metro Perdana Barat 3 · Kepong',
+  phoneDisplay: '+60 19-954 3513',
+  phoneInt: '+60199543513',
+  whatsappNumber: '60199543513',
+  email: 'wonderful9cafe@gmail.com',
+  hoursDisplay: '15:30 – 02:00',
+  mapsUrl:
+    'https://www.google.com/maps/place/Wonderful+9+Restaurant+%26+Cafe/@3.2158354,101.6368203,17z/data=!3m1!4b1!4m6!3m5!1s0x31cc47c2f6f36f4d:0x526663429a47b53!8m2!3d3.2158354!4d101.6394006!16s%2Fg%2F11ycdkp3qf?entry=ttu&g_ep=EgoyMDI2MDcwOC4wIKXMDSoASAFQAw%3D%3D',
+  wazeUrl:
+    'https://waze.com/ul?q=46-1%20Jalan%20Metro%20Perdana%20Barat%203%20Taman%20Usahawan%20Kepong%2052100%20Kuala%20Lumpur&navigate=yes',
+  embedMapUrl:
+    'https://maps.google.com/maps?q=Wonderful%209%20Restaurant%20%26%20Cafe%2C%2046-1%20Jalan%20Metro%20Perdana%20Barat%203%2C%20Kepong%2C%20Kuala%20Lumpur&t=&z=16&ie=UTF8&iwloc=&output=embed',
+  statusOverride: 'auto',
+};
 
 export const DEFAULT_CMS_DATA: CMSData = {
-  promoBannerZh: '今晚欢聚特惠 · 预订 VIP 美女 PR 桌位或双桶啤酒组合即享优先留座',
-  promoBannerEn:
-    'Tonight at Wonderful 9 · Priority table seating with VIP PR Hostess or 2-Bucket Beer Combo bookings',
+  promoBannerZh: 'VIP 美女 PR · 双桶冰啤 RM210 · 每日至 2:00 AM',
+  promoBannerEn: 'VIP PR · 2-Bucket Beer RM210 · Open Daily till 2:00 AM',
+  venue: DEFAULT_VENUE_SETTINGS,
   assets: {
     logo: '/images/wonderful-9-logo.png',
     heroMain: '/images/wonderful-9-storefront.png',
@@ -116,11 +172,12 @@ export const DEFAULT_CMS_DATA: CMSData = {
       carton: 'RM410',
       liquidColor: '#E5A93C',
       foamColor: '#FAF3E6',
-      taglineZh: '经典亚洲金奖拉格 · 冰爽利落',
-      taglineEn: 'Classic Tropical Golden Lager · Crisp & Ice-Cold',
-      noteZh: '麦香浓郁、气泡充沛，全场聚会破冰首选。',
-      noteEn: 'Bold malt backbone with brisk carbonation—the undisputed table starter.',
+      taglineZh: '金奖拉格 · 冰爽利落',
+      taglineEn: 'Golden Lager · Crisp & Cold',
+      noteZh: '麦香浓郁、气泡充沛',
+      noteEn: 'Bold malt, brisk carbonation',
       featured: true,
+      soldOut: false,
     },
     {
       id: 'carlsberg',
@@ -133,11 +190,12 @@ export const DEFAULT_CMS_DATA: CMSData = {
       carton: 'RM410',
       liquidColor: '#D99B26',
       foamColor: '#FBF6EC',
-      taglineZh: '丹麦传承皮尔森 · 顺滑回甘',
-      taglineEn: 'Danish Heritage Pilsner · Balanced & Smooth',
-      noteZh: '酒花香气优雅，适合边打桌球边畅饮整晚。',
-      noteEn: 'Balanced hop aroma with a clean finish for long snooker frames.',
+      taglineZh: '丹麦皮尔森 · 顺滑回甘',
+      taglineEn: 'Danish Pilsner · Smooth Finish',
+      noteZh: '酒花清香、久喝不腻',
+      noteEn: 'Balanced hop aroma',
       featured: false,
+      soldOut: false,
     },
     {
       id: 'heineken',
@@ -150,11 +208,12 @@ export const DEFAULT_CMS_DATA: CMSData = {
       carton: null,
       liquidColor: '#F0B43A',
       foamColor: '#FFFDF9',
-      taglineZh: '全麦芽酿造 · 清冽果香微苦',
-      taglineEn: 'Pure Malt Lager · Crisp A-Yeast Notes',
-      noteZh: '标志性微苦回味，VIP PR 派对桌位人气之选。',
-      noteEn: 'Signature crisp bitterness favored at our VIP PR party tables.',
+      taglineZh: '全麦芽 · 清冽微苦',
+      taglineEn: 'Pure Malt · Crisp A-Yeast',
+      noteZh: 'VIP 卡座人气之选',
+      noteEn: 'VIP table favorite',
       featured: false,
+      soldOut: false,
     },
     {
       id: 'guinness',
@@ -167,11 +226,12 @@ export const DEFAULT_CMS_DATA: CMSData = {
       carton: null,
       liquidColor: '#1B110C',
       foamColor: '#E8D5B7',
-      taglineZh: '深焙黑麦世涛 · 绵密醇厚',
-      taglineEn: 'Roasted Dark Barley Stout · Velvety & Rich',
-      noteZh: '烘焙咖啡与黑巧风味，绵密奶泡层次深邃。',
-      noteEn: 'Roasted espresso and dark chocolate notes beneath a dense creamy head.',
+      taglineZh: '深焙黑麦 · 绵密醇厚',
+      taglineEn: 'Roasted Stout · Velvety Rich',
+      noteZh: '咖啡黑巧风味、绵密奶泡',
+      noteEn: 'Espresso & dark cocoa notes',
       featured: false,
+      soldOut: false,
     },
   ],
   experiences: [
@@ -181,18 +241,16 @@ export const DEFAULT_CMS_DATA: CMSData = {
       category: 'vip-pr',
       span: 'wide',
       image: '/images/custom-image.jpg.png',
-      kickerZh: 'VIP HOSTESS · 美女 PR 派对陪侍',
-      kickerEn: 'VIP HOSTESS · PR PARTY COMPANIONSHIP',
-      titleZh: '美女 PR 驻场，把气氛推到最高点。',
-      titleEn: 'Lively PR hostesses to keep your table electric.',
-      bodyZh:
-        '无论是兄弟聚会、商务应酬还是生日狂欢，我们热情健谈的美女 PR 团队随时为您斟酒祝酒、摇骰子互动、合唱情歌，让整桌宾客尽兴而归。',
-      bodyEn:
-        'Whether hosting clients, celebrating a birthday, or gathering with friends, our charismatic PR hostesses bring effortless energy—pouring rounds, playing dice games, and singing duets.',
-      highlightsZh: ['互动摇骰与祝酒破冰', '开放麦合唱与点歌互动', '专属卡座管家式服务'],
-      highlightsEn: ['Interactive dice games & toasting', 'Karaoke duet requests', 'Dedicated VIP table hospitality'],
-      ctaZh: '预订美女 PR 桌位',
-      ctaEn: 'Book VIP PR Table',
+      kickerZh: 'VIP HOSTESS',
+      kickerEn: 'VIP HOSTESS',
+      titleZh: '美女 PR 驻场',
+      titleEn: 'VIP PR Hostesses',
+      bodyZh: '斟酒祝酒 · 摇骰破冰 · 合唱互动',
+      bodyEn: 'Toasts · Dice Games · Duets',
+      highlightsZh: ['摇骰祝酒', '合唱点歌', 'VIP 卡座'],
+      highlightsEn: ['Dice & Toasts', 'Karaoke Duets', 'VIP Booth'],
+      ctaZh: '选此区域',
+      ctaEn: 'Select Zone',
     },
     {
       id: 'exp-karaoke',
@@ -200,18 +258,16 @@ export const DEFAULT_CMS_DATA: CMSData = {
       category: 'karaoke',
       span: 'narrow',
       image: '/images/open-hours-snooker.png',
-      kickerZh: 'OPEN MIC · 开放麦巨幕唱 K',
-      kickerEn: 'OPEN MIC · LIVE STAGE KARAOKE',
-      titleZh: '拿起麦克风，今晚全场听你唱。',
-      titleEn: 'Take the mic—the big screen is yours.',
-      bodyZh:
-        '高清巨幕、专业级无线麦克风与演唱会级混响调音。华语流行、粤语金曲、英文摇滚一应俱全，随时点歌上台。',
-      bodyEn:
-        'Concert-grade wireless microphones, pro vocal reverb, and a giant stage screen stocked with Mandopop, Cantopop, and English anthems.',
-      highlightsZh: ['中英粤万首曲库实时更新', '舞台级无线双麦与环绕音响'],
-      highlightsEn: ['Updated Mandopop, Cantopop & English hits', 'Pro wireless dual mics & stage sound'],
-      ctaZh: '预订唱 K 桌位',
-      ctaEn: 'Reserve Karaoke Spot',
+      kickerZh: 'OPEN MIC',
+      kickerEn: 'OPEN MIC',
+      titleZh: '巨幕开放麦',
+      titleEn: 'Stage Karaoke',
+      bodyZh: '中英粤万首曲库 · 无线双麦',
+      bodyEn: 'Mandopop · Cantopop · Pro Dual Mics',
+      highlightsZh: ['高清巨幕', '无线双麦'],
+      highlightsEn: ['Giant Screen', 'Dual Mics'],
+      ctaZh: '选此区域',
+      ctaEn: 'Select Zone',
     },
     {
       id: 'exp-snooker',
@@ -219,18 +275,16 @@ export const DEFAULT_CMS_DATA: CMSData = {
       category: 'snooker',
       span: 'narrow',
       image: '/images/open-mic-singer.png',
-      kickerZh: 'SNOOKER CLUB · 霓虹桌球竞技',
-      kickerEn: 'SNOOKER CLUB · NEON TABLE FRAMES',
-      titleZh: '冰啤配桌球，随时开一局。',
-      titleEn: 'Rack up a frame right beside your cold beer.',
-      bodyZh:
-        '专业级顺滑台呢与精准球杆维护，在暖调霓虹灯光下与好友切磋球技，让聚会不止停留在酒杯之间。',
-      bodyEn:
-        'Precision-leveled slate tables under atmospheric neon lighting. Challenge your crew to a friendly match while your beer bucket stays frosty.',
-      highlightsZh: ['专业级比赛台呢与球杆', '球台旁即设畅饮高脚桌'],
-      highlightsEn: ['Tournament-grade felt & cues', 'Drink ledges right beside the table'],
-      ctaZh: '预订桌球台位',
-      ctaEn: 'Reserve Snooker Table',
+      kickerZh: 'SNOOKER',
+      kickerEn: 'SNOOKER',
+      titleZh: '霓虹桌球',
+      titleEn: 'Neon Snooker',
+      bodyZh: '专业台呢 · 球台旁畅饮高脚桌',
+      bodyEn: 'Pro Slate Tables · Drink Ledges',
+      highlightsZh: ['比赛级台呢', '边打边喝'],
+      highlightsEn: ['Slate Felt', 'Tableside Drinks'],
+      ctaZh: '选此区域',
+      ctaEn: 'Select Zone',
     },
     {
       id: 'exp-buffet',
@@ -238,46 +292,44 @@ export const DEFAULT_CMS_DATA: CMSData = {
       category: 'buffet',
       span: 'wide',
       image: '/images/buffet-pr-event.png',
-      kickerZh: 'GROUP NIGHTS · 自助盛宴与包场派对',
-      kickerEn: 'GROUP NIGHTS · BUFFET & PRIVATE EVENTS',
-      titleZh: '生日、庆功或整场包下？一站式替你搞定。',
-      titleEn: 'Birthdays, company nights & custom hot buffets.',
-      bodyZh:
-        '支持 10 至 80+ 人大型聚会预订。我们提供定制热食自助餐盘、多箱啤酒特惠套餐、美女 PR 团队排阵及专属音响舞台使用。',
-      bodyEn:
-        'Tailored arrangements for 10 to 80+ guests featuring hot catering buffet trays, multi-carton beer bundles, PR hostess lineups, and full stage access.',
-      highlightsZh: ['定制热食自助餐与宵夜小食', '多桶/整箱啤酒组合特惠', '生日布置与专属舞台致词'],
-      highlightsEn: ['Custom hot buffet & late-night bites', 'Bulk beer carton group pricing', 'Birthday setup & stage mic access'],
-      ctaZh: '咨询包场与自助餐',
-      ctaEn: 'Plan a Group Night',
+      kickerZh: 'PRIVATE EVENT',
+      kickerEn: 'PRIVATE EVENT',
+      titleZh: '自助餐 · 包场派对',
+      titleEn: 'Buffet & Takeovers',
+      bodyZh: '10–80+ 人定制热食 · 整箱冰啤 · 生日布置',
+      bodyEn: '10–80+ Pax · Hot Buffet · Bulk Cartons',
+      highlightsZh: ['热食自助', '整箱特惠', '专属舞台'],
+      highlightsEn: ['Hot Catering', 'Bulk Cartons', 'Stage Access'],
+      ctaZh: '选此区域',
+      ctaEn: 'Select Zone',
     },
   ],
   gallery: [
     {
       id: 'gal-1',
       image: '/images/custom-image.jpg.png',
-      titleZh: '深夜满座 · 欢聚现场',
-      titleEn: 'Late-Night Energy · Full House',
-      captionZh: 'Metro Prima 越夜越热闹的聚会据点，美酒与欢笑交织至凌晨两点。',
-      captionEn: 'Metro Prima’s go-to late-night gathering spot, buzzing with clinking glasses until 2:00 AM.',
+      titleZh: '深夜满座',
+      titleEn: 'Full House Energy',
+      captionZh: 'Metro Prima · 至凌晨 2:00',
+      captionEn: 'Metro Prima · Till 2:00 AM',
       span: 'tall',
     },
     {
       id: 'gal-2',
       image: '/images/open-hours-snooker.png',
-      titleZh: '开放麦舞台 · 实力开唱',
-      titleEn: 'Open Mic Stage · Live Vocals',
-      captionZh: '巨幕歌词与现场欢呼，每位客人都能成为今晚的主角。',
-      captionEn: 'Step up to the big screen with live crowd energy and concert acoustics.',
+      titleZh: '开放麦舞台',
+      titleEn: 'Open Mic Stage',
+      captionZh: '巨幕歌词 · 现场合唱',
+      captionEn: 'Live Vocals · Concert Sound',
       span: 'standard',
     },
     {
       id: 'gal-3',
       image: '/images/open-mic-singer.png',
-      titleZh: '霓虹球台 · 绅士对决',
-      titleEn: 'Neon Snooker · Friendly Rivalry',
-      captionZh: '灯光聚焦台面，喝一口冰镇啤酒，打一杆漂亮走位。',
-      captionEn: 'Focused table lighting for crisp breaks and cold drinks between frames.',
+      titleZh: '霓虹球台',
+      titleEn: 'Neon Snooker',
+      captionZh: '冰啤配桌球',
+      captionEn: 'Cold Beer & Crisp Breaks',
       span: 'standard',
     },
   ],
@@ -285,122 +337,122 @@ export const DEFAULT_CMS_DATA: CMSData = {
     {
       id: 'rev-1',
       author: 'Ah Wei (Kepong)',
-      roleZh: 'VIP 卡座周五常客',
-      roleEn: 'Friday VIP Table Regular',
+      roleZh: 'VIP 卡座常客',
+      roleEn: 'VIP Regular',
       category: 'vip-pr',
       rating: 5,
-      dateZh: '上周五来店',
-      dateEn: 'Visited last Friday',
-      quoteZh: '带客户过来开 2 桶 Tiger，店里美女 PR 真的很会热场，摇骰子祝酒都很放得开，客户玩得很尽兴，直接存酒下周再来！',
-      quoteEn: 'Brought clients for 2 buckets of Tiger. The PR hostesses were incredibly friendly and fun with dice games. Clients loved it and we already booked next week!',
+      dateZh: '上周五',
+      dateEn: 'Last Fri',
+      quoteZh: '带客户过来开 2 桶 Tiger，店里美女 PR 真的很会热场，摇骰子祝酒都很放得开，直接存酒下周再来！',
+      quoteEn: 'Brought clients for 2 buckets of Tiger. PR hostesses kept the table electric with dice games—already booked next week!',
       verified: true,
-      highlightTagZh: '美女 PR 极富亲和力',
-      highlightTagEn: 'Energetic PR Hostesses',
+      highlightTagZh: '美女 PR',
+      highlightTagEn: 'VIP PR',
     },
     {
       id: 'rev-2',
       author: 'Marcus Tan',
-      roleZh: '生啤重度爱好者',
-      roleEn: 'Craft & Draft Enthusiast',
+      roleZh: '生啤爱好者',
+      roleEn: 'Beer Lover',
       category: 'beer',
       rating: 5,
       dateZh: '4 天前',
-      dateEn: '4 days ago',
-      quoteZh: '啤酒真的够冰！杯子全都是冰镇过的，RM108 一桶在甲洞算性价比天花板，续冰块也特别快，坐到凌晨一点半舍不得走。',
-      quoteEn: 'Beer is genuinely frosty cold! Frosted mugs every round. RM108 per bucket is unbeatable value in Kepong, and ice refills are lightning fast.',
+      dateEn: '4d ago',
+      quoteZh: '啤酒真的够冰！杯子全都是冰镇过的，RM108 一桶在甲洞性价比天花板，续冰块也特别快。',
+      quoteEn: 'Genuinely frosty cold beer and mugs! RM108 a bucket is unbeatable in Kepong, with lightning-fast ice refills.',
       verified: true,
-      highlightTagZh: '冰啤极爽 · 续冰迅速',
-      highlightTagEn: 'Super Frosted Buckets',
+      highlightTagZh: '极冰生啤',
+      highlightTagEn: 'Frosty Beer',
     },
     {
       id: 'rev-3',
       author: 'Jessie & Girls Crew',
-      roleZh: '开放麦 K 歌达人',
-      roleEn: 'Open Mic Karaoke Queen',
+      roleZh: '开放麦唱 K',
+      roleEn: 'Karaoke Crew',
       category: 'karaoke',
       rating: 5,
-      dateZh: '周六聚会',
-      dateEn: 'Saturday Night Out',
-      quoteZh: '开放麦音响出乎意料的好！无线双麦混响特别舒服，唱华语情歌现场还会一起跟着大合唱，氛围比关在包厢热烈多了！',
-      quoteEn: 'The open-mic acoustic system is top tier! Dual pro mics have great reverb. The whole room sang along during Cantopop hits—way more fun than closed KTV rooms!',
+      dateZh: '周六',
+      dateEn: 'Sat Night',
+      quoteZh: '开放麦音响出乎意料的好！无线双麦混响特别舒服，全场一起大合唱比包厢热烈多了！',
+      quoteEn: 'Top-tier open mic acoustics! Dual wireless mics with smooth reverb—the whole room sang along.',
       verified: true,
-      highlightTagZh: '巨幕双麦音效震撼',
-      highlightTagEn: 'Concert Stage Acoustics',
+      highlightTagZh: '开放麦',
+      highlightTagEn: 'Open Mic',
     },
     {
       id: 'rev-4',
       author: 'Gary Pang',
-      roleZh: '甲洞桌球球友',
-      roleEn: 'Snooker Club Enthusiast',
+      roleZh: '桌球球友',
+      roleEn: 'Snooker Player',
       category: 'snooker',
       rating: 5,
-      dateZh: '前天深夜',
-      dateEn: 'Late night 2 days ago',
-      quoteZh: '球台平整顺滑，皮头和球杆保养得很到位。旁边高脚桌放啤酒边打边喝，很舒服很解压的深夜据点。',
-      quoteEn: 'Slate tables are precision leveled and felt is super smooth. High tables right beside to place cold beers while playing frames. Perfect late night hangout.',
+      dateZh: '2 天前',
+      dateEn: '2d ago',
+      quoteZh: '球台平整顺滑，旁边高脚桌放啤酒边打边喝，很舒服很解压的深夜据点。',
+      quoteEn: 'Precision-leveled slate tables with drink ledges right beside. Best late-night hangout.',
       verified: true,
-      highlightTagZh: '专业级平整球台',
-      highlightTagEn: 'Precision Slate Tables',
+      highlightTagZh: '霓虹桌球',
+      highlightTagEn: 'Snooker',
     },
     {
       id: 'rev-5',
-      author: 'Dato\' Ken & Team',
-      roleZh: '25人公司庆功包场',
-      roleEn: 'Company 25-Pax Celebration',
+      author: "Dato' Ken & Team",
+      roleZh: '25 人庆功包场',
+      roleEn: '25-Pax Private Event',
       category: 'party',
       rating: 5,
-      dateZh: '上周包场',
-      dateEn: 'Private Event Last Week',
-      quoteZh: '订了自助餐盘和 4 箱酒，店长安排得很周到。美女 PR 团队帮我们打点斟酒，同事们抢着唱歌打球，全公司好评！',
-      quoteEn: 'Ordered catering buffet trays and 4 cartons of beer. Floor manager handled everything flawlessly. PR team took great care of our table toasts.',
+      dateZh: '上周',
+      dateEn: 'Last week',
+      quoteZh: '订了自助餐盘和 4 箱酒，店长安排得很周到。美女 PR 团队帮我们打点斟酒，全公司好评！',
+      quoteEn: 'Hot catering trays and 4 cartons of beer handled seamlessly. PR team kept everyone entertained.',
       verified: true,
-      highlightTagZh: '一站式热食与酒水包场',
-      highlightTagEn: 'Flawless Event Service',
+      highlightTagZh: '自助包场',
+      highlightTagEn: 'Buffet Event',
     },
     {
       id: 'rev-6',
       author: 'Kelvin L.',
-      roleZh: '周末聚会常客',
+      roleZh: '周末常客',
       roleEn: 'Weekend Regular',
       category: 'vip-pr',
       rating: 5,
-      dateZh: '昨天来店',
-      dateEn: 'Visited yesterday',
-      quoteZh: 'PR 小姐姐不仅漂亮而且幽默，会主动帮我们热场破冰，合唱也超级好听！来 Wonderful 9 必选 PR 卡座！',
-      quoteEn: 'The PR hostesses are gorgeous, funny, and great at keeping everyone engaged. Beautiful voices for duets too. A must-book at Wonderful 9!',
+      dateZh: '昨天',
+      dateEn: 'Yesterday',
+      quoteZh: 'PR 小姐姐不仅漂亮而且幽默，合唱也超级好听！来 Wonderful 9 必选 PR 卡座！',
+      quoteEn: 'Gorgeous, funny PR hostesses with amazing duet voices. Must-book VIP table!',
       verified: true,
-      highlightTagZh: '全场氛围担当',
-      highlightTagEn: 'Electric Social Vibe',
+      highlightTagZh: '氛围担当',
+      highlightTagEn: 'Electric Vibe',
     },
     {
       id: 'rev-7',
       author: 'Sam & Brothers',
-      roleZh: '深夜球赛聚会',
-      roleEn: 'Late-Night Match Night',
+      roleZh: '深夜聚会',
+      roleEn: 'Match Night',
       category: 'beer',
       rating: 5,
       dateZh: '3 天前',
-      dateEn: '3 days ago',
-      quoteZh: '几兄弟每次聚会都选这里，营业到凌晨 2 点不赶人。Carlsberg 顺喉，下酒小吃很赞，服务员态度很热情。',
-      quoteEn: 'Always our default spot with the brothers. Open till 2 AM with no rush. Smooth Carlsberg, tasty snacks, and truly welcoming staff.',
+      dateEn: '3d ago',
+      quoteZh: '营业到凌晨 2 点不赶人。Carlsberg 顺喉，下酒小吃很赞，服务员很热情。',
+      quoteEn: 'Open till 2 AM with zero rush. Smooth Carlsberg, great snacks, welcoming staff.',
       verified: true,
-      highlightTagZh: '开到凌晨两点超自由',
-      highlightTagEn: 'Open Till 2 AM Daily',
+      highlightTagZh: '营业至 2AM',
+      highlightTagEn: 'Till 2 AM',
     },
     {
       id: 'rev-8',
       author: 'Rachel Khor',
       roleZh: '闺蜜聚会',
-      roleEn: 'Ladies Night Out',
+      roleEn: 'Ladies Night',
       category: 'karaoke',
       rating: 5,
       dateZh: '上周末',
       dateEn: 'Last weekend',
-      quoteZh: '灯光很有高级感，完全不会杂乱。拍照非常出片，调酒和啤酒都很好入口，已经推荐给好几个姐妹了！',
-      quoteEn: 'Atmospheric warm lighting that feels upscale, not messy. Great aesthetics for photos, crisp drinks, and high-energy music. Highly recommended!',
+      quoteZh: '灯光很有高级感，拍照非常出片，调酒和啤酒都很好入口！',
+      quoteEn: 'Upscale warm lighting, super photogenic, and crisp drinks!',
       verified: true,
-      highlightTagZh: '暖调灯光出片高贵',
-      highlightTagEn: 'Warm Nightlife Aesthetics',
+      highlightTagZh: '高级氛围',
+      highlightTagEn: 'Warm Vibe',
     },
   ],
 };
@@ -413,22 +465,34 @@ interface SiteDataContextType {
   setSelectedZone: (zone: ExperienceCategory | 'dining') => void;
   selectedDrink: SelectedDrinkChoice | null;
   setSelectedDrink: (drink: SelectedDrinkChoice | null) => void;
+  tableTab: TabItem[];
+  tabTotalRM: number;
+  tabCount: number;
+  addToTab: (drink: DrinkPackage, tierKey: 'bucket1' | 'bucket2' | 'carton') => void;
+  updateTabQty: (key: string, delta: number) => void;
+  clearTab: () => void;
   selectBookingPreset: (zone?: ExperienceCategory | 'dining', drink?: SelectedDrinkChoice) => void;
   isAdminOpen: boolean;
   setIsAdminOpen: (open: boolean) => void;
   isAdminUnlocked: boolean;
   unlockAdmin: (passcode: string) => boolean;
   lockAdmin: () => void;
+  changePasscode: (currentPin: string, newPin: string) => boolean;
   updateDrink: (id: string, updated: Partial<DrinkPackage>) => void;
   addDrink: (newDrink: Omit<DrinkPackage, 'id'>) => void;
   deleteDrink: (id: string) => void;
+  reorderDrink: (id: string, direction: 'up' | 'down') => void;
   updateExperience: (id: string, updated: Partial<BentoExperience>) => void;
   updateGalleryItem: (id: string, updated: Partial<GalleryItem>) => void;
+  addGalleryItem: (item: Omit<GalleryItem, 'id'>) => void;
+  deleteGalleryItem: (id: string) => void;
   updateTestimonial: (id: string, updated: Partial<TestimonialHighlight>) => void;
   addTestimonial: (newTestimonial: Omit<TestimonialHighlight, 'id'>) => void;
   deleteTestimonial: (id: string) => void;
   updateAsset: (key: keyof SiteAssets, url: string) => void;
   updatePromoBanner: (zh: string, en: string) => void;
+  updateVenueSettings: (updated: Partial<VenueSettings>) => void;
+  importCMSData: (rawJson: string) => boolean;
   resetToDefaults: () => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -438,6 +502,14 @@ const SiteDataContext = createContext<SiteDataContextType | null>(null);
 
 export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLang] = useState<'zh' | 'en'>('zh');
+  const [adminPin, setAdminPin] = useState<string>(() => {
+    try {
+      return localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
+    } catch {
+      return DEFAULT_PIN;
+    }
+  });
+
   const [data, setData] = useState<CMSData>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -447,22 +519,41 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...DEFAULT_CMS_DATA,
           ...parsed,
           assets: { ...DEFAULT_CMS_DATA.assets, ...(parsed.assets || {}) },
-          testimonials: Array.isArray(parsed.testimonials) && parsed.testimonials.length > 0
-            ? parsed.testimonials
-            : DEFAULT_CMS_DATA.testimonials,
+          venue: { ...DEFAULT_VENUE_SETTINGS, ...(parsed.venue || {}) },
+          testimonials:
+            Array.isArray(parsed.testimonials) && parsed.testimonials.length > 0
+              ? parsed.testimonials
+              : DEFAULT_CMS_DATA.testimonials,
         };
       }
     } catch {
-      // Fallback to defaults if corrupted
+      // Fallback to defaults
     }
     return DEFAULT_CMS_DATA;
   });
 
   const [selectedZone, setSelectedZone] = useState<ExperienceCategory | 'dining'>('vip-pr');
   const [selectedDrink, setSelectedDrink] = useState<SelectedDrinkChoice | null>(null);
+  const [tableTab, setTableTab] = useState<TabItem[]>([]);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Support ?admin=1 or Cmd/Ctrl + Shift + A shortcut for Boss quick access
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('admin') === '1') {
+      setIsAdminOpen(true);
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setIsAdminOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
@@ -472,7 +563,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
-      // Handle storage quota gracefully
+      // Ignore quota exceeded
     }
   }, [data]);
 
@@ -480,7 +571,78 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setToastMessage(msg);
     window.setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3200);
+    }, 2800);
+  };
+
+  const tabTotalRM = useMemo(
+    () => tableTab.reduce((sum, item) => sum + item.unitPriceNum * item.qty, 0),
+    [tableTab]
+  );
+
+  const tabCount = useMemo(
+    () => tableTab.reduce((sum, item) => sum + item.qty, 0),
+    [tableTab]
+  );
+
+  const addToTab = (drink: DrinkPackage, tierKey: 'bucket1' | 'bucket2' | 'carton') => {
+    if (drink.soldOut) return;
+    const priceStr =
+      tierKey === 'bucket1' ? drink.bucket1 : tierKey === 'bucket2' ? drink.bucket2 : drink.carton;
+    if (!priceStr) return;
+
+    const tierMap = {
+      bucket1: { zh: '1 桶', en: '1 Bucket' },
+      bucket2: { zh: '2 桶组合', en: '2 Buckets' },
+      carton: { zh: '1 整箱', en: '1 Carton' },
+    };
+
+    const key = `${drink.id}__${tierKey}`;
+    setTableTab((prev) => {
+      const existing = prev.find((i) => i.key === key);
+      if (existing) {
+        return prev.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i));
+      }
+      return [
+        ...prev,
+        {
+          key,
+          drinkId: drink.id,
+          brand: drink.brand,
+          tierKey,
+          tierLabelZh: tierMap[tierKey].zh,
+          tierLabelEn: tierMap[tierKey].en,
+          unitPriceStr: priceStr,
+          unitPriceNum: parsePriceRM(priceStr),
+          qty: 1,
+        },
+      ];
+    });
+
+    setSelectedDrink({
+      brand: drink.brand,
+      tierLabelZh: tierMap[tierKey].zh,
+      tierLabelEn: tierMap[tierKey].en,
+      price: priceStr,
+    });
+
+    showToast(
+      lang === 'zh'
+        ? `+ ${drink.brand} ${tierMap[tierKey].zh} (${priceStr})`
+        : `Added ${drink.brand} ${tierMap[tierKey].en} (${priceStr})`
+    );
+  };
+
+  const updateTabQty = (key: string, delta: number) => {
+    setTableTab((prev) =>
+      prev
+        .map((i) => (i.key === key ? { ...i, qty: i.qty + delta } : i))
+        .filter((i) => i.qty > 0)
+    );
+  };
+
+  const clearTab = () => {
+    setTableTab([]);
+    setSelectedDrink(null);
   };
 
   const selectBookingPreset = (
@@ -496,9 +658,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const unlockAdmin = (passcode: string): boolean => {
-    if (passcode.trim() === '5848') {
+    if (passcode.trim() === adminPin) {
       setIsAdminUnlocked(true);
-      showToast(lang === 'zh' ? '已解锁店长工作台' : 'Admin Studio Unlocked');
+      showToast(lang === 'zh' ? '已进入店长工作台' : 'Admin Studio Unlocked');
       return true;
     }
     return false;
@@ -509,12 +671,25 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setIsAdminOpen(false);
   };
 
+  const changePasscode = (currentPin: string, newPin: string): boolean => {
+    if (currentPin.trim() !== adminPin) return false;
+    const cleanNew = newPin.trim();
+    if (!/^\d{4,8}$/.test(cleanNew)) return false;
+    setAdminPin(cleanNew);
+    try {
+      localStorage.setItem(PIN_STORAGE_KEY, cleanNew);
+    } catch {
+      // ignore
+    }
+    showToast(lang === 'zh' ? '管理密码已更新' : 'Admin passcode updated');
+    return true;
+  };
+
   const updateDrink = (id: string, updated: Partial<DrinkPackage>) => {
     setData((prev) => ({
       ...prev,
       drinks: prev.drinks.map((d) => (d.id === id ? { ...d, ...updated } : d)),
     }));
-    showToast(lang === 'zh' ? '酒水价格与信息已更新' : 'Drink package updated');
   };
 
   const addDrink = (newDrink: Omit<DrinkPackage, 'id'>) => {
@@ -523,7 +698,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       drinks: [...prev.drinks, { ...newDrink, id }],
     }));
-    showToast(lang === 'zh' ? '已新增酒水品牌' : 'New beer brand added');
+    showToast(lang === 'zh' ? '已新增酒水' : 'Drink added');
   };
 
   const deleteDrink = (id: string) => {
@@ -531,7 +706,19 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       drinks: prev.drinks.filter((d) => d.id !== id),
     }));
-    showToast(lang === 'zh' ? '已移除该酒水条目' : 'Drink entry removed');
+    showToast(lang === 'zh' ? '已移除酒水' : 'Drink removed');
+  };
+
+  const reorderDrink = (id: string, direction: 'up' | 'down') => {
+    setData((prev) => {
+      const idx = prev.drinks.findIndex((d) => d.id === id);
+      if (idx === -1) return prev;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= prev.drinks.length) return prev;
+      const next = [...prev.drinks];
+      [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+      return { ...prev, drinks: next };
+    });
   };
 
   const updateExperience = (id: string, updated: Partial<BentoExperience>) => {
@@ -541,7 +728,6 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         exp.id === id ? { ...exp, ...updated } : exp
       ),
     }));
-    showToast(lang === 'zh' ? '娱乐板块内容已保存' : 'Experience card updated');
   };
 
   const updateGalleryItem = (id: string, updated: Partial<GalleryItem>) => {
@@ -549,7 +735,23 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       gallery: prev.gallery.map((g) => (g.id === id ? { ...g, ...updated } : g)),
     }));
-    showToast(lang === 'zh' ? '相册图片与说明已更新' : 'Gallery item updated');
+  };
+
+  const addGalleryItem = (item: Omit<GalleryItem, 'id'>) => {
+    const id = `gal-${Date.now()}`;
+    setData((prev) => ({
+      ...prev,
+      gallery: [...prev.gallery, { ...item, id }],
+    }));
+    showToast(lang === 'zh' ? '已新增照片' : 'Photo added');
+  };
+
+  const deleteGalleryItem = (id: string) => {
+    setData((prev) => ({
+      ...prev,
+      gallery: prev.gallery.filter((g) => g.id !== id),
+    }));
+    showToast(lang === 'zh' ? '已移除照片' : 'Photo removed');
   };
 
   const updateTestimonial = (id: string, updated: Partial<TestimonialHighlight>) => {
@@ -559,7 +761,6 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         t.id === id ? { ...t, ...updated } : t
       ),
     }));
-    showToast(lang === 'zh' ? '客户评价与高光已更新' : 'Testimonial updated');
   };
 
   const addTestimonial = (newTestimonial: Omit<TestimonialHighlight, 'id'>) => {
@@ -568,7 +769,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       testimonials: [{ ...newTestimonial, id }, ...(prev.testimonials || [])],
     }));
-    showToast(lang === 'zh' ? '已新增好评高光' : 'New testimonial added');
+    showToast(lang === 'zh' ? '已新增好评' : 'Review added');
   };
 
   const deleteTestimonial = (id: string) => {
@@ -576,7 +777,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       testimonials: (prev.testimonials || []).filter((t) => t.id !== id),
     }));
-    showToast(lang === 'zh' ? '已移除该评价' : 'Testimonial removed');
+    showToast(lang === 'zh' ? '已删除好评' : 'Review removed');
   };
 
   const updateAsset = (key: keyof SiteAssets, url: string) => {
@@ -584,7 +785,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       assets: { ...prev.assets, [key]: url },
     }));
-    showToast(lang === 'zh' ? '主视觉图片已替换' : 'Visual asset updated');
+    showToast(lang === 'zh' ? '图片已更新' : 'Asset updated');
   };
 
   const updatePromoBanner = (zh: string, en: string) => {
@@ -593,13 +794,38 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       promoBannerZh: zh,
       promoBannerEn: en,
     }));
-    showToast(lang === 'zh' ? '顶部推广语已更新' : 'Promo banner updated');
+  };
+
+  const updateVenueSettings = (updated: Partial<VenueSettings>) => {
+    setData((prev) => ({
+      ...prev,
+      venue: { ...prev.venue, ...updated },
+    }));
+  };
+
+  const importCMSData = (rawJson: string): boolean => {
+    try {
+      const parsed = JSON.parse(rawJson);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.drinks)) {
+        return false;
+      }
+      setData({
+        ...DEFAULT_CMS_DATA,
+        ...parsed,
+        assets: { ...DEFAULT_CMS_DATA.assets, ...(parsed.assets || {}) },
+        venue: { ...DEFAULT_VENUE_SETTINGS, ...(parsed.venue || {}) },
+      });
+      showToast(lang === 'zh' ? '已导入备份配置' : 'Backup imported');
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const resetToDefaults = () => {
     localStorage.removeItem(STORAGE_KEY);
     setData(DEFAULT_CMS_DATA);
-    showToast(lang === 'zh' ? '已恢复默认价格与图片配置' : 'Reset to factory defaults');
+    showToast(lang === 'zh' ? '已恢复默认配置' : 'Reset to defaults');
   };
 
   return (
@@ -612,22 +838,34 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSelectedZone,
         selectedDrink,
         setSelectedDrink,
+        tableTab,
+        tabTotalRM,
+        tabCount,
+        addToTab,
+        updateTabQty,
+        clearTab,
         selectBookingPreset,
         isAdminOpen,
         setIsAdminOpen,
         isAdminUnlocked,
         unlockAdmin,
         lockAdmin,
+        changePasscode,
         updateDrink,
         addDrink,
         deleteDrink,
+        reorderDrink,
         updateExperience,
         updateGalleryItem,
+        addGalleryItem,
+        deleteGalleryItem,
         updateTestimonial,
         addTestimonial,
         deleteTestimonial,
         updateAsset,
         updatePromoBanner,
+        updateVenueSettings,
+        importCMSData,
         resetToDefaults,
         toastMessage,
         showToast,

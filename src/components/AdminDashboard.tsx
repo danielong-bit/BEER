@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   useSiteData,
   BeerStyle,
@@ -21,8 +21,17 @@ import {
   Image as ImageIcon,
   Check,
   MessageSquareQuote,
-  Star,
+  Settings,
+  ArrowUp,
+  ArrowDown,
+  Flame,
+  Ban,
+  KeyRound,
+  Delete,
+  Radio,
 } from 'lucide-react';
+
+type AdminTab = 'drinks' | 'experiences' | 'media' | 'reviews' | 'settings';
 
 export const AdminDashboard: React.FC = () => {
   const {
@@ -33,35 +42,32 @@ export const AdminDashboard: React.FC = () => {
     isAdminUnlocked,
     unlockAdmin,
     lockAdmin,
+    changePasscode,
     updateDrink,
     addDrink,
     deleteDrink,
+    reorderDrink,
     updateExperience,
     updateGalleryItem,
+    addGalleryItem,
+    deleteGalleryItem,
     updateTestimonial,
     addTestimonial,
     deleteTestimonial,
     updateAsset,
     updatePromoBanner,
+    updateVenueSettings,
+    importCMSData,
     resetToDefaults,
     showToast,
   } = useSiteData();
 
-  const [passcodeInput, setPasscodeInput] = useState('');
-  const [passcodeError, setPasscodeError] = useState(false);
-  const [activeTab, setActiveTab] = useState<'drinks' | 'experiences' | 'media' | 'reviews'>('drinks');
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
+  const [activeTab, setActiveTab] = useState<AdminTab>('drinks');
   const [confirmReset, setConfirmReset] = useState(false);
-  const [showAddReview, setShowAddReview] = useState(false);
-  const [newAuthor, setNewAuthor] = useState('');
-  const [newRoleZh, setNewRoleZh] = useState('VIP 桌位常客');
-  const [newRoleEn, setNewRoleEn] = useState('VIP Regular');
-  const [newCategory, setNewCategory] = useState<'vip-pr' | 'beer' | 'karaoke' | 'snooker' | 'party'>('vip-pr');
-  const [newQuoteZh, setNewQuoteZh] = useState('');
-  const [newQuoteEn, setNewQuoteEn] = useState('');
-  const [newTagZh, setNewTagZh] = useState('超棒现场体验');
-  const [newTagEn, setNewTagEn] = useState('Great Experience');
 
-  // New drink form state
+  // Add drink form
   const [showAddDrink, setShowAddDrink] = useState(false);
   const [newBrand, setNewBrand] = useState('');
   const [newStyle, setNewStyle] = useState<BeerStyle>('lager');
@@ -70,18 +76,72 @@ export const AdminDashboard: React.FC = () => {
   const [newBucket2, setNewBucket2] = useState('RM228');
   const [newCarton, setNewCarton] = useState('RM430');
   const [newTaglineZh, setNewTaglineZh] = useState('精选生啤 · 冰爽顺滑');
-  const [newTaglineEn, setNewTaglineEn] = useState('Premium Draft · Crisp & Cold');
+  const [newTaglineEn, setNewTaglineEn] = useState('Premium Draft · Crisp');
+
+  // Add review form
+  const [showAddReview, setShowAddReview] = useState(false);
+  const [newAuthor, setNewAuthor] = useState('');
+  const [newCategory, setNewCategory] = useState<
+    'vip-pr' | 'beer' | 'karaoke' | 'snooker' | 'party'
+  >('vip-pr');
+  const [newQuoteZh, setNewQuoteZh] = useState('');
+  const [newQuoteEn, setNewQuoteEn] = useState('');
+  const [newTagZh, setNewTagZh] = useState('现场超赞');
+
+  // Change PIN form
+  const [curPin, setCurPin] = useState('');
+  const [nextPin, setNextPin] = useState('');
+  const [pinChangeMsg, setPinChangeMsg] = useState<string | null>(null);
+
+  const attemptUnlock = useCallback(
+    (code: string) => {
+      const ok = unlockAdmin(code);
+      if (!ok) {
+        setPinError(true);
+        window.setTimeout(() => {
+          setPinInput('');
+          setPinError(false);
+        }, 420);
+      } else {
+        setPinError(false);
+        setPinInput('');
+      }
+    },
+    [unlockAdmin]
+  );
+
+  // Keyboard PIN entry support on lock screen
+  useEffect(() => {
+    if (!isAdminOpen || isAdminUnlocked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsAdminOpen(false);
+      } else if (/^\d$/.test(e.key)) {
+        setPinInput((prev) => {
+          const next = (prev + e.key).slice(0, 8);
+          if (next.length === 4) {
+            window.setTimeout(() => attemptUnlock(next), 60);
+          }
+          return next;
+        });
+      } else if (e.key === 'Backspace') {
+        setPinInput((prev) => prev.slice(0, -1));
+      } else if (e.key === 'Enter' && pinInput.length >= 4) {
+        attemptUnlock(pinInput);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAdminOpen, isAdminUnlocked, pinInput, attemptUnlock, setIsAdminOpen]);
 
   if (!isAdminOpen) return null;
 
-  const handlePasscodeSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = unlockAdmin(passcodeInput);
-    if (!ok) {
-      setPasscodeError(true);
-    } else {
-      setPasscodeError(false);
-      setPasscodeInput('');
+  const handlePinPadPress = (digit: string) => {
+    if (pinInput.length >= 8) return;
+    const next = pinInput + digit;
+    setPinInput(next);
+    if (next.length === 4) {
+      window.setTimeout(() => attemptUnlock(next), 60);
     }
   };
 
@@ -100,8 +160,10 @@ export const AdminDashboard: React.FC = () => {
       foamColor: newStyle === 'stout' ? '#E8D5B7' : '#FAF3E6',
       taglineZh: newTaglineZh,
       taglineEn: newTaglineEn,
-      noteZh: '店长推荐特选酒水套餐。',
-      noteEn: 'Manager featured table drink package.',
+      noteZh: '店长精选',
+      noteEn: 'House selection',
+      featured: false,
+      soldOut: false,
     });
     setNewBrand('');
     setShowAddDrink(false);
@@ -117,7 +179,7 @@ export const AdminDashboard: React.FC = () => {
       const compressed = await compressImageFileToDataUrl(file);
       onResult(compressed);
     } catch {
-      showToast(lang === 'zh' ? '图片读取失败，请重试' : 'Image upload failed');
+      showToast(lang === 'zh' ? '图片读取失败' : 'Image upload failed');
     }
   };
 
@@ -128,501 +190,447 @@ export const AdminDashboard: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'wonderful9-cms-config.json';
+    a.download = `wonderful9-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(lang === 'zh' ? '配置 JSON 已导出' : 'Configuration JSON exported');
+    showToast(lang === 'zh' ? '已导出 JSON 备份' : 'JSON backup exported');
   };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const ok = importCMSData(String(reader.result ?? ''));
+      if (!ok) {
+        showToast(lang === 'zh' ? 'JSON 格式无效' : 'Invalid JSON file');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handlePinChangeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const ok = changePasscode(curPin, nextPin);
+    if (ok) {
+      setCurPin('');
+      setNextPin('');
+      setPinChangeMsg(lang === 'zh' ? '密码已更新' : 'Passcode updated');
+    } else {
+      setPinChangeMsg(
+        lang === 'zh' ? '原密码错误或新密码非 4-8 位数字' : 'Invalid current or new PIN (4-8 digits)'
+      );
+    }
+  };
+
+  const navTabs: { id: AdminTab; zh: string; en: string; icon: React.ReactNode; count?: number }[] = [
+    { id: 'drinks', zh: '酒水', en: 'Drinks', icon: <Beer className="w-4 h-4" />, count: data.drinks.length },
+    { id: 'experiences', zh: '体验', en: 'Zones', icon: <Sparkles className="w-4 h-4" />, count: data.experiences.length },
+    { id: 'media', zh: '图片相册', en: 'Media', icon: <ImageIcon className="w-4 h-4" />, count: data.gallery.length },
+    { id: 'reviews', zh: '好评', en: 'Reviews', icon: <MessageSquareQuote className="w-4 h-4" />, count: data.testimonials.length },
+    { id: 'settings', zh: '门店设定', en: 'Settings', icon: <Settings className="w-4 h-4" /> },
+  ];
 
   return (
     <div
-      className="fixed inset-0 z-[200] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-[200] bg-black/82 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Wonderful 9 Admin Studio Workbench"
+      aria-label="Wonderful 9 Admin Studio"
     >
-      {/* Passcode Lock Screen */}
+      {/* LOCK SCREEN: Tactile Apple-style PIN Pad */}
       {!isAdminUnlocked ? (
-        <div className="w-full max-w-md earth-card rounded-3xl p-8 text-[#FAF6F0]">
-          <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#E8D9C5]/12">
-            <div className="flex items-center gap-2.5">
-              <Lock className="w-4 h-4 text-[#E5AC53]" />
-              <span className="text-xs font-semibold tracking-[0.14em] text-[#E5AC53]">
-                {lang === 'zh' ? '工作台验证 · ADMIN STUDIO' : 'ADMIN STUDIO ACCESS'}
-              </span>
+        <div
+          className={`w-full max-w-[360px] glass-panel rounded-[32px] p-7 text-[#FAF6F0] ${
+            pinError ? 'animate-pin-shake border-[#E57358]/60' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-[#F0B857]">
+              <Lock className="w-4 h-4" />
+              <span>ADMIN STUDIO</span>
             </div>
             <button
               type="button"
               onClick={() => setIsAdminOpen(false)}
-              className="p-1.5 text-[#A69686] hover:text-[#FAF6F0] cursor-pointer"
+              className="p-1.5 rounded-full hover:bg-[#FAF6F0]/10 text-[#8A7B6C] hover:text-[#FAF6F0] cursor-pointer"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <h3 className="font-display text-2xl font-semibold text-[#FAF6F0]">
-            {lang === 'zh' ? '解锁价格与图片管理后台' : 'Unlock Price & Media Workbench'}
-          </h3>
-          <p className="text-xs text-[#DECFC0] mt-2 leading-relaxed">
-            {lang === 'zh'
-              ? '请输入 4 位店长管理通行码，以编辑啤酒桶装/整箱价格、美女 PR 板块、顾客好评及上传店内实景图片。'
-              : 'Enter the 4-digit manager passcode to edit beer prices, PR & nightlife cards, customer reviews, and venue photos.'}
-          </p>
-
-          <form onSubmit={handlePasscodeSubmit} className="mt-6 space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-[#DECFC0] mb-2">
-                {lang === 'zh' ? '管理通行码 / Passcode' : 'Manager Passcode'}
-              </label>
-              <input
-                type="password"
-                inputMode="numeric"
-                value={passcodeInput}
-                onChange={(e) => {
-                  setPasscodeInput(e.target.value);
-                  setPasscodeError(false);
-                }}
-                placeholder="••••"
-                autoFocus
-                className="w-full px-4 py-3 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/20 text-[#FAF6F0] font-mono text-base tracking-widest focus:border-[#E5AC53] focus:outline-none"
+          {/* PIN Dots */}
+          <div className="flex items-center justify-center gap-3.5 my-6">
+            {[0, 1, 2, 3].map((idx) => (
+              <span
+                key={idx}
+                className={`w-3.5 h-3.5 rounded-full transition-all duration-150 ${
+                  pinInput.length > idx
+                    ? pinError
+                      ? 'bg-[#E57358] scale-110'
+                      : 'bg-[#F0B857] scale-110 shadow-[0_0_14px_rgba(240,184,87,0.7)]'
+                    : 'bg-[#FAF6F0]/15'
+                }`}
               />
-              {passcodeError && (
-                <p className="text-xs text-[#E57358] mt-2">
-                  {lang === 'zh'
-                    ? '管理通行码不正确，请核对后重试'
-                    : 'Incorrect manager passcode. Please try again.'}
-                </p>
-              )}
-            </div>
+            ))}
+          </div>
 
-            <div className="flex items-center gap-3 pt-2">
+          {/* Numeric Keypad */}
+          <div className="grid grid-cols-3 gap-2.5">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (
               <button
-                type="submit"
-                className="w-full py-3.5 px-4 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap"
+                key={n}
+                type="button"
+                onClick={() => handlePinPadPress(n)}
+                className="h-14 rounded-2xl bg-[#FAF6F0]/[0.06] hover:bg-[#FAF6F0]/[0.13] active:scale-95 font-mono text-xl font-semibold text-[#FAF6F0] transition-all cursor-pointer"
               >
-                {lang === 'zh' ? '验证并进入工作台' : 'Unlock Workbench'}
+                {n}
               </button>
-            </div>
-          </form>
+            ))}
+            <button
+              type="button"
+              onClick={() => setPinInput('')}
+              className="h-14 rounded-2xl text-xs text-[#8A7B6C] hover:text-[#FAF6F0] cursor-pointer"
+            >
+              CLR
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePinPadPress('0')}
+              className="h-14 rounded-2xl bg-[#FAF6F0]/[0.06] hover:bg-[#FAF6F0]/[0.13] active:scale-95 font-mono text-xl font-semibold text-[#FAF6F0] transition-all cursor-pointer"
+            >
+              0
+            </button>
+            <button
+              type="button"
+              onClick={() => setPinInput((p) => p.slice(0, -1))}
+              className="h-14 rounded-2xl flex items-center justify-center text-[#8A7B6C] hover:text-[#FAF6F0] cursor-pointer"
+              aria-label="Backspace"
+            >
+              <Delete className="w-5 h-5" />
+            </button>
+          </div>
         </div>
       ) : (
-        /* Unlocked Full SaaS Workbench */
-        <div className="w-full max-w-[1180px] h-[88vh] bg-[#120E0B] rounded-3xl border border-[#E8D9C5]/18 text-[#FAF6F0] flex flex-col shadow-2xl overflow-hidden">
-          {/* Workbench Top Header */}
-          <div className="px-6 py-4 bg-gradient-to-r from-[#1A1410] to-[#140F0C] border-b border-[#E8D9C5]/12 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        /* UNLOCKED BOSS CONTROL CENTER */
+        <div className="w-full max-w-[1220px] h-[90vh] bg-[#0D0A08] rounded-[28px] border border-[#FAF0E0]/14 text-[#FAF6F0] flex flex-col shadow-2xl overflow-hidden">
+          {/* Top Control Bar */}
+          <div className="px-5 py-3.5 bg-[#14100C] border-b border-[#FAF0E0]/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-semibold tracking-tight text-[#FAF6F0] whitespace-nowrap">
-                Wonderful 9 · {lang === 'zh' ? '店长管理工作台' : 'Admin Studio'}
+              <span className="font-display text-sm font-semibold text-[#FAF6F0]">
+                Wonderful 9 Studio
               </span>
-              <span className="text-xs text-[#A69686]" aria-hidden="true">
-                /
-              </span>
-              <span className="text-xs text-[#E5AC53]">
-                {lang === 'zh' ? '实时自动保存至浏览器' : 'Auto-saved to LocalStorage'}
-              </span>
+
+              {/* Instant Live Open/Closed Override Toggle */}
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#090705] border border-[#FAF0E0]/10 text-[11px]">
+                <Radio className="w-3 h-3 text-[#6CD17D] ml-1.5" />
+                {(['auto', 'open', 'closed'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => updateVenueSettings({ statusOverride: mode })}
+                    className={`px-2 py-1 rounded-lg font-medium transition-all cursor-pointer ${
+                      data.venue.statusOverride === mode
+                        ? 'btn-gold font-semibold'
+                        : 'text-[#8A7B6C] hover:text-[#FAF6F0]'
+                    }`}
+                  >
+                    {mode === 'auto'
+                      ? lang === 'zh'
+                        ? '自动'
+                        : 'Auto'
+                      : mode === 'open'
+                      ? lang === 'zh'
+                        ? '营业中'
+                        : 'Open'
+                      : lang === 'zh'
+                      ? '休息'
+                      : 'Closed'}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E8D9C5]/15 text-xs text-[#DECFC0] hover:border-[#E5AC53] hover:text-[#E5AC53] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0]/[0.06] hover:bg-[#FAF6F0]/12 text-xs text-[#CBBBA8] hover:text-[#FAF6F0] cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                {lang === 'zh' ? '导出配置' : 'Export JSON'}
+                <span className="hidden sm:inline">{lang === 'zh' ? '导出' : 'Export'}</span>
               </button>
-
-              {!confirmReset ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E8D9C5]/15 text-xs text-[#DECFC0] hover:text-[#E57358] hover:border-[#E57358] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  {lang === 'zh' ? '恢复默认数据' : 'Reset Defaults'}
-                </button>
-              ) : (
-                <div className="inline-flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetToDefaults();
-                      setConfirmReset(false);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-[#C96444] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
-                  >
-                    {lang === 'zh' ? '确认恢复默认' : 'Confirm Reset'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="px-2.5 py-2 text-xs text-[#A69686] hover:text-[#FAF6F0] cursor-pointer"
-                  >
-                    {lang === 'zh' ? '取消' : 'Cancel'}
-                  </button>
-                </div>
-              )}
 
               <button
                 type="button"
                 onClick={lockAdmin}
-                className="px-3 py-2 text-xs text-[#A69686] hover:text-[#FAF6F0] cursor-pointer whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl text-xs text-[#8A7B6C] hover:text-[#FAF6F0] cursor-pointer"
               >
-                {lang === 'zh' ? '锁定退出' : 'Lock'}
+                {lang === 'zh' ? '锁定' : 'Lock'}
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsAdminOpen(false)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                {lang === 'zh' ? '完成并查看前台' : 'Done & Preview'}
+                <span>{lang === 'zh' ? '完成' : 'Done'}</span>
               </button>
             </div>
           </div>
 
-          {/* Workbench Main Body: Sidebar + Viewport */}
+          {/* Body: Sidebar + Viewport */}
           <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
-            {/* Sidebar Navigation */}
-            <aside className="w-full md:w-64 bg-[#15100C] border-b md:border-b-0 md:border-r border-[#E8D9C5]/10 p-4 flex md:flex-col gap-2 shrink-0 overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => setActiveTab('drinks')}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-medium text-left transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === 'drinks'
-                    ? 'btn-amber-gradient font-semibold'
-                    : 'text-[#DECFC0] hover:bg-[#1E1712] hover:text-[#FAF6F0]'
-                }`}
-              >
-                <Beer className="w-4 h-4 shrink-0" />
-                <span>
-                  {lang === 'zh' ? '01 · 酒水菜单与价格' : '01 · Beer Menu & Prices'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('experiences')}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-medium text-left transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === 'experiences'
-                    ? 'btn-amber-gradient font-semibold'
-                    : 'text-[#DECFC0] hover:bg-[#1E1712] hover:text-[#FAF6F0]'
-                }`}
-              >
-                <Sparkles className="w-4 h-4 shrink-0" />
-                <span>
-                  {lang === 'zh'
-                    ? '02 · 美女 PR 与娱乐卡片'
-                    : '02 · PR & Nightlife Cards'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('media')}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-medium text-left transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === 'media'
-                    ? 'btn-amber-gradient font-semibold'
-                    : 'text-[#DECFC0] hover:bg-[#1E1712] hover:text-[#FAF6F0]'
-                }`}
-              >
-                <ImageIcon className="w-4 h-4 shrink-0" />
-                <span>
-                  {lang === 'zh' ? '03 · 全站图片与公告' : '03 · Venue Photos & Banner'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('reviews')}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-medium text-left transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === 'reviews'
-                    ? 'btn-amber-gradient font-semibold'
-                    : 'text-[#DECFC0] hover:bg-[#1E1712] hover:text-[#FAF6F0]'
-                }`}
-              >
-                <MessageSquareQuote className="w-4 h-4 shrink-0" />
-                <span>
-                  {lang === 'zh' ? '04 · 顾客好评与跑马灯' : '04 · Customer Reviews'}
-                </span>
-              </button>
+            <aside className="w-full md:w-56 bg-[#110D0A] border-b md:border-b-0 md:border-r border-[#FAF0E0]/[0.08] p-3 flex md:flex-col gap-1.5 shrink-0 overflow-x-auto no-scrollbar">
+              {navTabs.map((t) => {
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'btn-gold font-semibold'
+                        : 'text-[#CBBBA8] hover:bg-[#FAF6F0]/[0.05] hover:text-[#FAF6F0]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      {t.icon}
+                      <span>{lang === 'zh' ? t.zh : t.en}</span>
+                    </span>
+                    {t.count !== undefined && (
+                      <span
+                        className={`font-mono text-[10px] px-1.5 py-0.5 rounded-md ${
+                          active ? 'bg-black/20 text-[#090705]' : 'bg-[#FAF6F0]/[0.07] text-[#8A7B6C]'
+                        }`}
+                      >
+                        {t.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </aside>
 
-            {/* Content Viewport */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-8">
-              {/* TAB 1: DRINKS & PRICING MATRIX */}
+            <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
+              {/* TAB 1: DRINKS */}
               {activeTab === 'drinks' && (
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E8D9C5]/10">
-                    <div>
-                      <h3 className="font-display text-2xl font-semibold text-[#FAF6F0]">
-                        {lang === 'zh'
-                          ? '啤酒桶装 / 双桶 / 整箱价格管理'
-                          : 'Beer Bucket, Combo & Carton Price Matrix'}
-                      </h3>
-                      <p className="text-xs text-[#DECFC0] mt-1">
-                        {lang === 'zh'
-                          ? '直接修改任意单元格即可实时更新前台菜单与滚动倾注展示台。如无整箱供应请留空。'
-                          : 'Edit any field below to immediately update the live storefront menu and interactive pour showcase.'}
-                      </p>
-                    </div>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-display text-xl font-semibold">
+                      {lang === 'zh' ? '酒水菜单' : 'Beer Menu'}
+                    </h3>
                     <button
                       type="button"
-                      onClick={() => setShowAddDrink((prev) => !prev)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                      onClick={() => setShowAddDrink((p) => !p)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      {lang === 'zh' ? '新增啤酒品牌' : 'Add Beer Brand'}
+                      <span>{lang === 'zh' ? '新增品牌' : 'Add Brand'}</span>
                     </button>
                   </div>
 
-                  {/* Add New Drink Drawer */}
                   {showAddDrink && (
                     <form
                       onSubmit={handleCreateDrink}
-                      className="my-6 p-6 earth-card rounded-2xl !border-[#E5AC53]/40 space-y-4"
+                      className="p-4 rounded-2xl bg-[#16110D] border border-[#F0B857]/40 space-y-3"
                     >
-                      <div className="text-xs font-semibold tracking-wider text-[#E5AC53]">
-                        {lang === 'zh' ? '新增酒水条目' : 'NEW BEER PACKAGE'}
+                      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                        <input
+                          type="text"
+                          required
+                          value={newBrand}
+                          onChange={(e) => setNewBrand(e.target.value)}
+                          placeholder="Kronenbourg 1664"
+                          className="col-span-2 px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <select
+                          value={newStyle}
+                          onChange={(e) => setNewStyle(e.target.value as BeerStyle)}
+                          className="px-2.5 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        >
+                          <option value="lager">Lager</option>
+                          <option value="stout">Stout</option>
+                          <option value="wheat">Wheat</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={newBucket1}
+                          onChange={(e) => setNewBucket1(e.target.value)}
+                          placeholder="1桶"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs font-mono text-[#F0B857]"
+                        />
+                        <input
+                          type="text"
+                          value={newBucket2}
+                          onChange={(e) => setNewBucket2(e.target.value)}
+                          placeholder="2桶"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs font-mono text-[#F0B857]"
+                        />
+                        <input
+                          type="text"
+                          value={newCarton}
+                          onChange={(e) => setNewCarton(e.target.value)}
+                          placeholder="1箱 (可选)"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs font-mono text-[#F0B857]"
+                        />
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                        <label className="block sm:col-span-2">
-                          <span className="text-xs text-[#DECFC0]">
-                            {lang === 'zh' ? '品牌名称' : 'Brand Name'}
-                          </span>
-                          <input
-                            type="text"
-                            value={newBrand}
-                            onChange={(e) => setNewBrand(e.target.value)}
-                            placeholder="e.g. Kronenbourg 1664"
-                            required
-                            className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm text-[#FAF6F0]"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">
-                            {lang === 'zh' ? '酒体类型' : 'Style'}
-                          </span>
-                          <select
-                            value={newStyle}
-                            onChange={(e) => setNewStyle(e.target.value as BeerStyle)}
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm text-[#FAF6F0]"
-                          >
-                            <option value="lager">Golden Lager</option>
-                            <option value="stout">Dark Stout</option>
-                          </select>
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">1 Bucket</span>
-                          <input
-                            type="text"
-                            value={newBucket1}
-                            onChange={(e) => setNewBucket1(e.target.value)}
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm font-mono tabular-nums text-[#FAF6F0]"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">2 Buckets</span>
-                          <input
-                            type="text"
-                            value={newBucket2}
-                            onChange={(e) => setNewBucket2(e.target.value)}
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm font-mono tabular-nums text-[#FAF6F0]"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">
-                            1 Carton ({lang === 'zh' ? '可选' : 'Opt'})
-                          </span>
-                          <input
-                            type="text"
-                            value={newCarton}
-                            onChange={(e) => setNewCarton(e.target.value)}
-                            placeholder="RM430 or blank"
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm font-mono tabular-nums text-[#FAF6F0]"
-                          />
-                        </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input
+                          type="text"
+                          value={newAbv}
+                          onChange={(e) => setNewAbv(e.target.value)}
+                          placeholder="ABV 5.0%"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs font-mono text-[#FAF6F0]"
+                        />
+                        <input
+                          type="text"
+                          value={newTaglineZh}
+                          onChange={(e) => setNewTaglineZh(e.target.value)}
+                          placeholder="中文短标签"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <input
+                          type="text"
+                          value={newTaglineEn}
+                          onChange={(e) => setNewTaglineEn(e.target.value)}
+                          placeholder="English tagline"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
                       </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">ABV %</span>
-                          <input
-                            type="text"
-                            value={newAbv}
-                            onChange={(e) => setNewAbv(e.target.value)}
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm font-mono tabular-nums text-[#FAF6F0]"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">
-                            {lang === 'zh' ? '中文风味简述' : 'Chinese Tagline'}
-                          </span>
-                          <input
-                            type="text"
-                            value={newTaglineZh}
-                            onChange={(e) => setNewTaglineZh(e.target.value)}
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm text-[#FAF6F0]"
-                          />
-                        </label>
-                        <label className="block">
-                          <span className="text-xs text-[#DECFC0]">
-                            {lang === 'zh' ? '英文风味简述' : 'English Tagline'}
-                          </span>
-                          <input
-                            type="text"
-                            value={newTaglineEn}
-                            onChange={(e) => setNewTaglineEn(e.target.value)}
-                            className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/18 text-sm text-[#FAF6F0]"
-                          />
-                        </label>
-                      </div>
-
-                      <div className="flex justify-end gap-3 pt-2">
+                      <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setShowAddDrink(false)}
-                          className="px-4 py-2 text-xs text-[#A69686] hover:text-[#FAF6F0] cursor-pointer"
+                          className="px-3 py-1.5 text-xs text-[#8A7B6C] cursor-pointer"
                         >
                           {lang === 'zh' ? '取消' : 'Cancel'}
                         </button>
                         <button
                           type="submit"
-                          className="px-5 py-2 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer"
+                          className="px-4 py-1.5 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
                         >
-                          {lang === 'zh' ? '保存新品牌' : 'Save Brand'}
+                          {lang === 'zh' ? '保存' : 'Save'}
                         </button>
                       </div>
                     </form>
                   )}
 
-                  {/* Drink Rows Editor */}
-                  <div className="mt-6 space-y-4">
-                    {data.drinks.map((drink) => (
+                  <div className="space-y-3">
+                    {data.drinks.map((drink, idx) => (
                       <div
                         key={drink.id}
-                        className="p-5 earth-card rounded-2xl space-y-4"
+                        className="p-4 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-3"
                       >
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
-                          <label className="block lg:col-span-2">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '品牌名称' : 'Brand'}
-                            </span>
+                        <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-center">
+                          <div className="col-span-2 sm:col-span-3 flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={drink.liquidColor}
+                              onChange={(e) =>
+                                updateDrink(drink.id, { liquidColor: e.target.value })
+                              }
+                              aria-label="Beer color"
+                              className="w-7 h-7 rounded-lg bg-transparent border-0 cursor-pointer shrink-0"
+                            />
                             <input
                               type="text"
                               value={drink.brand}
                               onChange={(e) =>
                                 updateDrink(drink.id, { brand: e.target.value })
                               }
-                              className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-sm font-semibold text-[#FAF6F0]"
+                              className="w-full px-3 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-semibold text-[#FAF6F0]"
                             />
-                          </label>
+                          </div>
 
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '1 桶价格' : '1 Bucket'}
-                            </span>
-                            <input
-                              type="text"
-                              value={drink.bucket1}
-                              onChange={(e) =>
-                                updateDrink(drink.id, { bucket1: e.target.value })
-                              }
-                              className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#E5AC53]"
-                            />
-                          </label>
+                          <input
+                            type="text"
+                            value={drink.bucket1}
+                            onChange={(e) =>
+                              updateDrink(drink.id, { bucket1: e.target.value })
+                            }
+                            aria-label="1 Bucket price"
+                            className="sm:col-span-2 px-3 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
+                          />
+                          <input
+                            type="text"
+                            value={drink.bucket2}
+                            onChange={(e) =>
+                              updateDrink(drink.id, { bucket2: e.target.value })
+                            }
+                            aria-label="2 Buckets price"
+                            className="sm:col-span-2 px-3 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
+                          />
+                          <input
+                            type="text"
+                            value={drink.carton ?? ''}
+                            placeholder="—"
+                            onChange={(e) =>
+                              updateDrink(drink.id, {
+                                carton: e.target.value.trim() ? e.target.value : null,
+                              })
+                            }
+                            aria-label="1 Carton price"
+                            className="sm:col-span-2 px-3 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
+                          />
 
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '2 桶价格' : '2 Buckets'}
-                            </span>
-                            <input
-                              type="text"
-                              value={drink.bucket2}
-                              onChange={(e) =>
-                                updateDrink(drink.id, { bucket2: e.target.value })
+                          {/* Quick Action Toggles */}
+                          <div className="col-span-2 sm:col-span-3 flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateDrink(drink.id, { featured: !drink.featured })
                               }
-                              className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#E5AC53]"
-                            />
-                          </label>
-
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '1 箱价格 (空=无)' : '1 Carton'}
-                            </span>
-                            <input
-                              type="text"
-                              value={drink.carton ?? ''}
-                              placeholder="—"
-                              onChange={(e) =>
-                                updateDrink(drink.id, {
-                                  carton: e.target.value.trim()
-                                    ? e.target.value
-                                    : null,
-                                })
-                              }
-                              className="mt-1.5 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-sm font-mono tabular-nums text-[#E5AC53]"
-                            />
-                          </label>
-
-                          <div className="flex items-center justify-between lg:justify-end gap-2">
-                            <select
-                              value={drink.style}
-                              onChange={(e) =>
-                                updateDrink(drink.id, {
-                                  style: e.target.value as BeerStyle,
-                                  liquidColor:
-                                    e.target.value === 'stout'
-                                      ? '#1B110C'
-                                      : '#E5AC53',
-                                })
-                              }
-                              className="px-2.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#DECFC0]"
+                              title="HOT"
+                              className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                                drink.featured
+                                  ? 'bg-[#F0B857]/20 border-[#F0B857] text-[#F0B857]'
+                                  : 'border-[#FAF0E0]/10 text-[#8A7B6C]'
+                              }`}
                             >
-                              <option value="lager">Lager (Gold)</option>
-                              <option value="stout">Stout (Dark)</option>
-                            </select>
-
+                              <Flame className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateDrink(drink.id, { soldOut: !drink.soldOut })
+                              }
+                              title={lang === 'zh' ? '售罄开关' : 'Sold Out Toggle'}
+                              className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
+                                drink.soldOut
+                                  ? 'bg-[#E57358]/20 border-[#E57358] text-[#E57358]'
+                                  : 'border-[#FAF0E0]/10 text-[#8A7B6C]'
+                              }`}
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => reorderDrink(drink.id, 'up')}
+                              className="p-1.5 rounded-lg text-[#8A7B6C] hover:text-[#FAF6F0] disabled:opacity-25 cursor-pointer"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === data.drinks.length - 1}
+                              onClick={() => reorderDrink(drink.id, 'down')}
+                              className="p-1.5 rounded-lg text-[#8A7B6C] hover:text-[#FAF6F0] disabled:opacity-25 cursor-pointer"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => deleteDrink(drink.id)}
-                              className="p-2 rounded-xl text-[#A69686] hover:text-[#E57358] border border-transparent hover:border-[#E57358]/30 transition-colors cursor-pointer"
-                              title={lang === 'zh' ? '删除该品牌' : 'Delete brand'}
+                              className="p-1.5 rounded-lg text-[#8A7B6C] hover:text-[#E57358] cursor-pointer"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E8D9C5]/10">
-                          <label className="block">
-                            <span className="text-[11px] text-[#A69686]">
-                              {lang === 'zh' ? '中文描述' : 'Chinese Description'}
-                            </span>
-                            <input
-                              type="text"
-                              value={drink.taglineZh}
-                              onChange={(e) =>
-                                updateDrink(drink.id, { taglineZh: e.target.value })
-                              }
-                              className="mt-1 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/12 text-xs text-[#DECFC0]"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] text-[#A69686]">
-                              {lang === 'zh' ? '英文描述' : 'English Description'}
-                            </span>
-                            <input
-                              type="text"
-                              value={drink.taglineEn}
-                              onChange={(e) =>
-                                updateDrink(drink.id, { taglineEn: e.target.value })
-                              }
-                              className="mt-1 w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/12 text-xs text-[#DECFC0]"
-                            />
-                          </label>
                         </div>
                       </div>
                     ))}
@@ -630,49 +638,37 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 2: VIP PR, KARAOKE, SNOOKER & BUFFET CARDS */}
+              {/* TAB 2: EXPERIENCES */}
               {activeTab === 'experiences' && (
-                <div className="space-y-6">
-                  <div className="pb-4 border-b border-[#E8D9C5]/10">
-                    <h3 className="font-display text-2xl font-semibold text-[#FAF6F0]">
-                      {lang === 'zh'
-                        ? '美女 PR、开放麦唱 K、桌球与包场板块管理'
-                        : 'Edit VIP PR, Open Mic Karaoke, Snooker & Buffet Cards'}
-                    </h3>
-                    <p className="text-xs text-[#DECFC0] mt-1">
-                      {lang === 'zh'
-                        ? '可随时上传新照片（例如最新驻场活动、美女 PR 宣传照、球台实拍）或修改中英文文案。'
-                        : 'Upload new photos from your device or edit bilingual copy for each experience zone.'}
-                    </p>
-                  </div>
+                <div className="space-y-4">
+                  <h3 className="font-display text-xl font-semibold">
+                    {lang === 'zh' ? '四大体验卡片' : 'Nightlife Zones'}
+                  </h3>
 
                   {data.experiences.map((exp) => (
                     <div
                       key={exp.id}
-                      className="p-6 earth-card rounded-2xl grid grid-cols-1 lg:grid-cols-12 gap-6"
+                      className="p-4 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] grid grid-cols-1 lg:grid-cols-12 gap-4"
                     >
-                      {/* Image Preview & Upload */}
-                      <div className="lg:col-span-4 space-y-3">
-                        <div className="aspect-[16/10] w-full rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 overflow-hidden">
+                      <div className="lg:col-span-4 space-y-2">
+                        <div className="aspect-[16/10] rounded-xl overflow-hidden bg-[#090705] border border-[#FAF0E0]/10">
                           <ResilientImage
                             src={exp.image}
                             alt={exp.titleZh}
                             className="w-full h-full object-cover"
                           />
                         </div>
-                        <div className="flex flex-col gap-2">
-                          <label className="inline-flex items-center justify-center gap-2 px-3 py-2.5 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer">
+                        <div className="flex gap-2">
+                          <label className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer">
                             <Upload className="w-3.5 h-3.5" />
-                            <span>
-                              {lang === 'zh' ? '上传本地图片替换' : 'Upload Photo File'}
-                            </span>
+                            <span>{lang === 'zh' ? '换图' : 'Upload'}</span>
                             <input
                               type="file"
                               accept="image/*"
                               className="hidden"
                               onChange={(e) =>
-                                handleFileUpload(e, (dataUrl) =>
-                                  updateExperience(exp.id, { image: dataUrl })
+                                handleFileUpload(e, (url) =>
+                                  updateExperience(exp.id, { image: url })
                                 )
                               }
                             />
@@ -680,85 +676,65 @@ export const AdminDashboard: React.FC = () => {
                           <input
                             type="text"
                             value={exp.image.startsWith('data:') ? '' : exp.image}
-                            placeholder={
-                              exp.image.startsWith('data:')
-                                ? lang === 'zh'
-                                  ? '已使用上传的本地图片 (或输入新图片网址)'
-                                  : 'Using uploaded local photo (or paste URL)'
-                                : '/images/...'
-                            }
+                            placeholder="URL"
                             onChange={(e) =>
                               updateExperience(exp.id, { image: e.target.value })
                             }
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs font-mono text-[#DECFC0]"
+                            className="flex-1 px-2.5 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-[11px] font-mono text-[#CBBBA8]"
                           />
                         </div>
                       </div>
 
-                      {/* Text Fields */}
-                      <div className="lg:col-span-8 space-y-4">
-                        <div className="text-xs font-semibold text-[#E5AC53]">
-                          {exp.index} {exp.kickerZh}
+                      <div className="lg:col-span-8 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input
+                            type="text"
+                            value={exp.titleZh}
+                            onChange={(e) =>
+                              updateExperience(exp.id, { titleZh: e.target.value })
+                            }
+                            placeholder="中文标题"
+                            className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                          />
+                          <input
+                            type="text"
+                            value={exp.titleEn}
+                            onChange={(e) =>
+                              updateExperience(exp.id, { titleEn: e.target.value })
+                            }
+                            placeholder="English Title"
+                            className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                          />
                         </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '中文主标题' : 'Chinese Headline'}
-                            </span>
-                            <input
-                              type="text"
-                              value={exp.titleZh}
-                              onChange={(e) =>
-                                updateExperience(exp.id, { titleZh: e.target.value })
-                              }
-                              className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-sm text-[#FAF6F0]"
-                            />
-                          </label>
-
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '英文主标题' : 'English Headline'}
-                            </span>
-                            <input
-                              type="text"
-                              value={exp.titleEn}
-                              onChange={(e) =>
-                                updateExperience(exp.id, { titleEn: e.target.value })
-                              }
-                              className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-sm text-[#FAF6F0]"
-                            />
-                          </label>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '中文详细介绍' : 'Chinese Body'}
-                            </span>
-                            <textarea
-                              rows={3}
-                              value={exp.bodyZh}
-                              onChange={(e) =>
-                                updateExperience(exp.id, { bodyZh: e.target.value })
-                              }
-                              className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#DECFC0]"
-                            />
-                          </label>
-
-                          <label className="block">
-                            <span className="text-xs text-[#DECFC0]">
-                              {lang === 'zh' ? '英文详细介绍' : 'English Body'}
-                            </span>
-                            <textarea
-                              rows={3}
-                              value={exp.bodyEn}
-                              onChange={(e) =>
-                                updateExperience(exp.id, { bodyEn: e.target.value })
-                              }
-                              className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#DECFC0]"
-                            />
-                          </label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input
+                            type="text"
+                            value={exp.highlightsZh.join(', ')}
+                            onChange={(e) =>
+                              updateExperience(exp.id, {
+                                highlightsZh: e.target.value
+                                  .split(/[,，]/)
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            placeholder="中文标签 (逗号分隔)"
+                            className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#CBBBA8]"
+                          />
+                          <input
+                            type="text"
+                            value={exp.highlightsEn.join(', ')}
+                            onChange={(e) =>
+                              updateExperience(exp.id, {
+                                highlightsEn: e.target.value
+                                  .split(',')
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            placeholder="English tags (comma separated)"
+                            className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#CBBBA8]"
+                          />
                         </div>
                       </div>
                     </div>
@@ -766,180 +742,124 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 3: VENUE PHOTOS, GALLERY & PROMO BANNER */}
+              {/* TAB 3: MEDIA & GALLERY */}
               {activeTab === 'media' && (
-                <div className="space-y-8">
-                  {/* Top Promo Banner Editor */}
-                  <div className="p-6 earth-card rounded-2xl space-y-4">
-                    <h4 className="font-display text-xl font-semibold text-[#FAF6F0]">
-                      {lang === 'zh'
-                        ? '顶部夜场推广公告栏'
-                        : 'Top Promotional Announcement Strip'}
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <label className="block">
-                        <span className="text-xs text-[#DECFC0]">
-                          {lang === 'zh' ? '中文推广语' : 'Chinese Promo Text'}
-                        </span>
-                        <input
-                          type="text"
-                          value={data.promoBannerZh}
-                          onChange={(e) =>
-                            updatePromoBanner(e.target.value, data.promoBannerEn)
-                          }
-                          className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="text-xs text-[#DECFC0]">
-                          {lang === 'zh' ? '英文推广语' : 'English Promo Text'}
-                        </span>
-                        <input
-                          type="text"
-                          value={data.promoBannerEn}
-                          onChange={(e) =>
-                            updatePromoBanner(data.promoBannerZh, e.target.value)
-                          }
-                          className="mt-1.5 w-full px-3.5 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Primary Site Assets (Hero & Storefront) */}
+                <div className="space-y-6">
                   <div>
-                    <h4 className="font-display text-xl font-semibold text-[#FAF6F0] mb-4">
-                      {lang === 'zh'
-                        ? '首屏主视觉与门店照片'
-                        : 'Hero & Storefront Visual Assets'}
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <h3 className="font-display text-xl font-semibold mb-3">
+                      {lang === 'zh' ? '主视觉图片' : 'Primary Assets'}
+                    </h3>
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
                       {(
                         [
-                          {
-                            key: 'heroMain',
-                            labelZh: '首屏主图 (门店入口)',
-                            labelEn: 'Hero Main Photo',
-                          },
-                          {
-                            key: 'heroInset',
-                            labelZh: '首屏画中画 (桌球/唱K)',
-                            labelEn: 'Hero Inset Photo',
-                          },
-                          {
-                            key: 'groupBuffet',
-                            labelZh: '聚会自助餐横幅图',
-                            labelEn: 'Group Buffet Photo',
-                          },
-                          {
-                            key: 'visitStorefront',
-                            labelZh: '底部门店实景图',
-                            labelEn: 'Visit Section Photo',
-                          },
-                        ] as { key: keyof SiteAssets; labelZh: string; labelEn: string }[]
+                          { key: 'logo', zh: 'Logo', en: 'Logo' },
+                          { key: 'heroMain', zh: '首屏主图', en: 'Hero Main' },
+                          { key: 'heroInset', zh: '首屏副图', en: 'Hero Inset' },
+                          { key: 'groupBuffet', zh: '包场配图', en: 'Buffet' },
+                          { key: 'visitStorefront', zh: '门店实景', en: 'Storefront' },
+                        ] as { key: keyof SiteAssets; zh: string; en: string }[]
                       ).map((slot) => (
                         <div
                           key={slot.key}
-                          className="p-4 earth-card rounded-2xl flex flex-col justify-between gap-3"
+                          className="p-3 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
                         >
-                          <div className="text-xs font-semibold text-[#E5AC53]">
-                            {lang === 'zh' ? slot.labelZh : slot.labelEn}
+                          <div className="text-[11px] font-semibold text-[#F0B857]">
+                            {lang === 'zh' ? slot.zh : slot.en}
                           </div>
-                          <div className="aspect-[4/3] rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/12 overflow-hidden">
+                          <div className="aspect-[4/3] rounded-xl bg-[#090705] overflow-hidden border border-[#FAF0E0]/10">
                             <ResilientImage
                               src={data.assets[slot.key]}
-                              alt={slot.labelEn}
-                              className="w-full h-full object-cover"
+                              alt={slot.en}
+                              className={`w-full h-full ${
+                                slot.key === 'logo' ? 'object-contain p-2' : 'object-cover'
+                              }`}
                             />
                           </div>
-                          <label className="inline-flex items-center justify-center gap-1.5 py-2 px-3 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer">
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>
-                              {lang === 'zh' ? '上传新图片' : 'Upload File'}
-                            </span>
+                          <label className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 btn-gold rounded-xl text-[11px] font-semibold cursor-pointer">
+                            <Upload className="w-3 h-3" />
+                            <span>{lang === 'zh' ? '上传' : 'Upload'}</span>
                             <input
                               type="file"
                               accept="image/*"
                               className="hidden"
                               onChange={(e) =>
-                                handleFileUpload(e, (dataUrl) =>
-                                  updateAsset(slot.key, dataUrl)
-                                )
+                                handleFileUpload(e, (url) => updateAsset(slot.key, url))
                               }
                             />
                           </label>
-                          <input
-                            type="text"
-                            value={
-                              data.assets[slot.key].startsWith('data:')
-                                ? ''
-                                : data.assets[slot.key]
-                            }
-                            placeholder={
-                              lang === 'zh' ? '或粘贴图片 URL' : 'Or paste image URL'
-                            }
-                            onChange={(e) =>
-                              updateAsset(slot.key, e.target.value)
-                            }
-                            className="w-full px-3 py-1.5 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-[11px] font-mono text-[#DECFC0]"
-                          />
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  {/* Gallery Items Editor */}
+                  {/* Gallery Manager with Add + Delete */}
                   <div>
-                    <h4 className="font-display text-xl font-semibold text-[#FAF6F0] mb-4">
-                      {lang === 'zh' ? '店内实景相册管理' : 'Venue Gallery Photos'}
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-display text-xl font-semibold">
+                        {lang === 'zh' ? '店内相册' : 'Venue Gallery'}
+                      </h3>
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer">
+                        <Plus className="w-4 h-4" />
+                        <span>{lang === 'zh' ? '新增照片' : 'Add Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleFileUpload(e, (url) =>
+                              addGalleryItem({
+                                image: url,
+                                titleZh: '店内实景',
+                                titleEn: 'Inside Wonderful 9',
+                                captionZh: 'Metro Prima · Kepong',
+                                captionEn: 'Metro Prima · Kepong',
+                                span: 'standard',
+                              })
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       {data.gallery.map((item) => (
                         <div
                           key={item.id}
-                          className="p-4 earth-card rounded-2xl space-y-3"
+                          className="p-3.5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
                         >
-                          <div className="aspect-[4/3] rounded-xl bg-[#0D0A08] overflow-hidden border border-[#E8D9C5]/10">
+                          <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[#090705]">
                             <ResilientImage
                               src={item.image}
                               alt={item.titleZh}
                               className="w-full h-full object-cover"
                             />
+                            <button
+                              type="button"
+                              onClick={() => deleteGalleryItem(item.id)}
+                              className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/75 text-[#E57358] hover:bg-[#E57358] hover:text-white transition-colors cursor-pointer"
+                              aria-label="Delete photo"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                          <label className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer">
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>
-                              {lang === 'zh' ? '上传相册照片' : 'Upload Gallery Photo'}
-                            </span>
+                          <div className="grid grid-cols-2 gap-2">
                             <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
+                              type="text"
+                              value={item.titleZh}
                               onChange={(e) =>
-                                handleFileUpload(e, (dataUrl) =>
-                                  updateGalleryItem(item.id, { image: dataUrl })
-                                )
+                                updateGalleryItem(item.id, { titleZh: e.target.value })
                               }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
                             />
-                          </label>
-                          <input
-                            type="text"
-                            value={item.titleZh}
-                            onChange={(e) =>
-                              updateGalleryItem(item.id, { titleZh: e.target.value })
-                            }
-                            placeholder="中文标题"
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                          <input
-                            type="text"
-                            value={item.titleEn}
-                            onChange={(e) =>
-                              updateGalleryItem(item.id, { titleEn: e.target.value })
-                            }
-                            placeholder="English Title"
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
+                            <input
+                              type="text"
+                              value={item.titleEn}
+                              onChange={(e) =>
+                                updateGalleryItem(item.id, { titleEn: e.target.value })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -947,32 +867,23 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 4: CUSTOMER TESTIMONIALS & MARQUEE HIGHLIGHTS */}
+              {/* TAB 4: REVIEWS */}
               {activeTab === 'reviews' && (
-                <div className="space-y-8">
-                  <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E8D9C5]/10">
-                    <div>
-                      <h3 className="font-display text-2xl font-semibold text-[#FAF6F0]">
-                        {lang === 'zh' ? '顾客好评与跑马灯管理' : 'Customer Reviews & Marquee Highlights'}
-                      </h3>
-                      <p className="text-xs text-[#DECFC0] mt-1">
-                        {lang === 'zh'
-                          ? '在此管理前台跑马灯滚动的真实夜生活好评（PR 互动、冰啤、唱 K、桌球、包场）。'
-                          : 'Manage testimonials displayed across the live customer marquee ticker.'}
-                      </p>
-                    </div>
-
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-xl font-semibold">
+                      {lang === 'zh' ? '顾客好评' : 'Customer Reviews'}
+                    </h3>
                     <button
                       type="button"
-                      onClick={() => setShowAddReview((prev) => !prev)}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer"
+                      onClick={() => setShowAddReview((p) => !p)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>{lang === 'zh' ? '新增顾客好评' : 'Add Testimonial'}</span>
+                      <span>{lang === 'zh' ? '新增好评' : 'Add Review'}</span>
                     </button>
                   </div>
 
-                  {/* Add New Review Form */}
                   {showAddReview && (
                     <form
                       onSubmit={(e) => {
@@ -980,8 +891,8 @@ export const AdminDashboard: React.FC = () => {
                         if (!newAuthor.trim() || !newQuoteZh.trim()) return;
                         addTestimonial({
                           author: newAuthor.trim(),
-                          roleZh: newRoleZh.trim() || '常客',
-                          roleEn: newRoleEn.trim() || 'Regular',
+                          roleZh: '熟客',
+                          roleEn: 'Regular',
                           category: newCategory,
                           rating: 5,
                           dateZh: '刚刚',
@@ -990,223 +901,308 @@ export const AdminDashboard: React.FC = () => {
                           quoteEn: newQuoteEn.trim() || newQuoteZh.trim(),
                           verified: true,
                           highlightTagZh: newTagZh.trim(),
-                          highlightTagEn: newTagEn.trim(),
+                          highlightTagEn: newTagZh.trim() || 'Great Vibe',
                         });
                         setNewAuthor('');
                         setNewQuoteZh('');
                         setNewQuoteEn('');
                         setShowAddReview(false);
                       }}
-                      className="p-6 rounded-2xl bg-[#1A1410] border border-[#E5AC53]/30 space-y-4"
+                      className="p-4 rounded-2xl bg-[#16110D] border border-[#F0B857]/40 space-y-3"
                     >
-                      <h4 className="text-sm font-semibold text-[#E5AC53]">
-                        {lang === 'zh' ? '录入新好评' : 'Enter New Review'}
-                      </h4>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '顾客昵称 / 姓名' : 'Author Name'}
-                          </span>
-                          <input
-                            type="text"
-                            required
-                            value={newAuthor}
-                            onChange={(e) => setNewAuthor(e.target.value)}
-                            placeholder="例如：Ah Wei (Kepong)"
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '所属分类' : 'Category'}
-                          </span>
-                          <select
-                            value={newCategory}
-                            onChange={(e) => setNewCategory(e.target.value as any)}
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          >
-                            <option value="vip-pr">美女 PR 助兴 (VIP PR)</option>
-                            <option value="beer">冰爽生啤 (Beer)</option>
-                            <option value="karaoke">开放麦唱 K (Karaoke)</option>
-                            <option value="snooker">霓虹桌球 (Snooker)</option>
-                            <option value="party">自助与包场 (Buffet/Party)</option>
-                          </select>
-                        </label>
-
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '中文亮点标签' : 'Highlight Tag (Zh)'}
-                          </span>
-                          <input
-                            type="text"
-                            value={newTagZh}
-                            onChange={(e) => setNewTagZh(e.target.value)}
-                            placeholder="例如：美女 PR 互动好"
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '英文亮点标签' : 'Highlight Tag (En)'}
-                          </span>
-                          <input
-                            type="text"
-                            value={newTagEn}
-                            onChange={(e) => setNewTagEn(e.target.value)}
-                            placeholder="e.g. Great PR Hostesses"
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '顾客身份 (中/英)' : 'Role / Title'}
-                          </span>
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="text"
-                              value={newRoleZh}
-                              onChange={(e) => setNewRoleZh(e.target.value)}
-                              placeholder="VIP 卡座常客"
-                              className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                            />
-                            <input
-                              type="text"
-                              value={newRoleEn}
-                              onChange={(e) => setNewRoleEn(e.target.value)}
-                              placeholder="VIP Regular"
-                              className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                            />
-                          </div>
-                        </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input
+                          type="text"
+                          required
+                          value={newAuthor}
+                          onChange={(e) => setNewAuthor(e.target.value)}
+                          placeholder={lang === 'zh' ? '顾客昵称' : 'Author'}
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <select
+                          value={newCategory}
+                          onChange={(e) =>
+                            setNewCategory(
+                              e.target.value as 'vip-pr' | 'beer' | 'karaoke' | 'snooker' | 'party'
+                            )
+                          }
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        >
+                          <option value="vip-pr">VIP PR</option>
+                          <option value="beer">Beer</option>
+                          <option value="karaoke">Karaoke</option>
+                          <option value="snooker">Snooker</option>
+                          <option value="party">Party</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={newTagZh}
+                          onChange={(e) => setNewTagZh(e.target.value)}
+                          placeholder="标签"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
                       </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '中文好评内容 *' : 'Chinese Quote *'}
-                          </span>
-                          <textarea
-                            required
-                            rows={3}
-                            value={newQuoteZh}
-                            onChange={(e) => setNewQuoteZh(e.target.value)}
-                            placeholder="输入简短好评..."
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                        </label>
-
-                        <label className="block">
-                          <span className="block text-xs text-[#DECFC0] mb-1">
-                            {lang === 'zh' ? '英文翻译 (可选)' : 'English Quote (Optional)'}
-                          </span>
-                          <textarea
-                            rows={3}
-                            value={newQuoteEn}
-                            onChange={(e) => setNewQuoteEn(e.target.value)}
-                            placeholder="Enter English quote..."
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                        </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <textarea
+                          rows={2}
+                          required
+                          value={newQuoteZh}
+                          onChange={(e) => setNewQuoteZh(e.target.value)}
+                          placeholder="中文评价 *"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <textarea
+                          rows={2}
+                          value={newQuoteEn}
+                          onChange={(e) => setNewQuoteEn(e.target.value)}
+                          placeholder="English quote"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
                       </div>
-
-                      <div className="flex justify-end gap-3 pt-2">
+                      <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setShowAddReview(false)}
-                          className="px-4 py-2 rounded-xl border border-[#E8D9C5]/15 text-xs text-[#DECFC0]"
+                          className="px-3 py-1.5 text-xs text-[#8A7B6C] cursor-pointer"
                         >
                           {lang === 'zh' ? '取消' : 'Cancel'}
                         </button>
                         <button
                           type="submit"
-                          className="px-5 py-2 btn-amber-gradient rounded-xl text-xs font-semibold cursor-pointer"
+                          className="px-4 py-1.5 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
                         >
-                          {lang === 'zh' ? '立即保存好评' : 'Save Testimonial'}
+                          {lang === 'zh' ? '保存' : 'Save'}
                         </button>
                       </div>
                     </form>
                   )}
 
-                  {/* List of Current Reviews */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {(data.testimonials || []).map((t) => (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {data.testimonials.map((t) => (
                       <div
                         key={t.id}
-                        className="p-5 rounded-2xl bg-[#16110D] border border-[#E8D9C5]/12 flex flex-col justify-between space-y-4"
+                        className="p-4 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#261E17] text-[#E5AC53] border border-[#E5AC53]/25">
-                              {t.highlightTagZh}
-                            </span>
-                            <div className="flex text-[#E5AC53]">
-                              <Star className="w-3 h-3 fill-[#E5AC53]" />
-                              <Star className="w-3 h-3 fill-[#E5AC53]" />
-                              <Star className="w-3 h-3 fill-[#E5AC53]" />
-                              <Star className="w-3 h-3 fill-[#E5AC53]" />
-                              <Star className="w-3 h-3 fill-[#E5AC53]" />
-                            </div>
-                          </div>
-
+                        <div className="flex items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={t.author}
+                            onChange={(e) =>
+                              updateTestimonial(t.id, { author: e.target.value })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs font-semibold text-[#FAF6F0]"
+                          />
                           <button
                             type="button"
                             onClick={() => deleteTestimonial(t.id)}
-                            className="p-1.5 rounded-lg text-[#A69686] hover:text-[#E57358] transition-colors cursor-pointer"
-                            title="删除"
+                            className="p-1.5 text-[#8A7B6C] hover:text-[#E57358] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-
-                        <div>
-                          <label className="block text-[11px] text-[#A69686] mb-1">
-                            {lang === 'zh' ? '好评内容 (中文)' : 'Chinese Quote'}
-                          </label>
-                          <textarea
-                            rows={2}
-                            value={t.quoteZh}
-                            onChange={(e) =>
-                              updateTestimonial(t.id, { quoteZh: e.target.value })
-                            }
-                            className="w-full px-3 py-2 rounded-xl bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="block text-[10px] text-[#A69686] mb-0.5">
-                              {lang === 'zh' ? '顾客昵称' : 'Author'}
-                            </label>
-                            <input
-                              type="text"
-                              value={t.author}
-                              onChange={(e) =>
-                                updateTestimonial(t.id, { author: e.target.value })
-                              }
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="block text-[10px] text-[#A69686] mb-0.5">
-                              {lang === 'zh' ? '标签亮点' : 'Tag'}
-                            </label>
-                            <input
-                              type="text"
-                              value={t.highlightTagZh}
-                              onChange={(e) =>
-                                updateTestimonial(t.id, { highlightTagZh: e.target.value })
-                              }
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#0D0A08] border border-[#E8D9C5]/15 text-xs text-[#FAF6F0]"
-                            />
-                          </div>
-                        </div>
+                        <textarea
+                          rows={2}
+                          value={t.quoteZh}
+                          onChange={(e) =>
+                            updateTestimonial(t.id, { quoteZh: e.target.value })
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#CBBBA8]"
+                        />
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 5: VENUE SETTINGS, PASSCODE & BACKUP */}
+              {activeTab === 'settings' && (
+                <div className="space-y-5">
+                  {/* Venue Details */}
+                  <div className="p-5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-3">
+                    <h3 className="font-display text-lg font-semibold text-[#F0B857]">
+                      {lang === 'zh' ? '门店资料' : 'Venue Info'}
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="text-[11px] text-[#8A7B6C]">WhatsApp</span>
+                        <input
+                          type="text"
+                          value={data.venue.whatsappNumber}
+                          onChange={(e) =>
+                            updateVenueSettings({ whatsappNumber: e.target.value })
+                          }
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[11px] text-[#8A7B6C]">
+                          {lang === 'zh' ? '显示电话' : 'Display Phone'}
+                        </span>
+                        <input
+                          type="text"
+                          value={data.venue.phoneDisplay}
+                          onChange={(e) =>
+                            updateVenueSettings({ phoneDisplay: e.target.value })
+                          }
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[11px] text-[#8A7B6C]">
+                          {lang === 'zh' ? '营业时间' : 'Hours'}
+                        </span>
+                        <input
+                          type="text"
+                          value={data.venue.hoursDisplay}
+                          onChange={(e) =>
+                            updateVenueSettings({ hoursDisplay: e.target.value })
+                          }
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[11px] text-[#8A7B6C]">Email</span>
+                        <input
+                          type="email"
+                          value={data.venue.email}
+                          onChange={(e) => updateVenueSettings({ email: e.target.value })}
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block sm:col-span-2">
+                        <span className="text-[11px] text-[#8A7B6C]">
+                          {lang === 'zh' ? '完整地址' : 'Address'}
+                        </span>
+                        <input
+                          type="text"
+                          value={data.venue.address}
+                          onChange={(e) => updateVenueSettings({ address: e.target.value })}
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[11px] text-[#8A7B6C]">
+                          {lang === 'zh' ? '推广语 (中)' : 'Promo (ZH)'}
+                        </span>
+                        <input
+                          type="text"
+                          value={data.promoBannerZh}
+                          onChange={(e) =>
+                            updatePromoBanner(e.target.value, data.promoBannerEn)
+                          }
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-[11px] text-[#8A7B6C]">
+                          {lang === 'zh' ? '推广语 (EN)' : 'Promo (EN)'}
+                        </span>
+                        <input
+                          type="text"
+                          value={data.promoBannerEn}
+                          onChange={(e) =>
+                            updatePromoBanner(data.promoBannerZh, e.target.value)
+                          }
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Change Admin Passcode */}
+                  <form
+                    onSubmit={handlePinChangeSubmit}
+                    className="p-5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-3"
+                  >
+                    <div className="flex items-center gap-2 text-[#F0B857]">
+                      <KeyRound className="w-4 h-4" />
+                      <h3 className="font-display text-lg font-semibold">
+                        {lang === 'zh' ? '修改管理密码' : 'Change Passcode'}
+                      </h3>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        value={curPin}
+                        onChange={(e) => setCurPin(e.target.value)}
+                        placeholder={lang === 'zh' ? '当前密码' : 'Current PIN'}
+                        className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                      />
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        value={nextPin}
+                        onChange={(e) => setNextPin(e.target.value)}
+                        placeholder={lang === 'zh' ? '新密码 (4-8位数字)' : 'New PIN (4-8 digits)'}
+                        className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                      />
+                      <button
+                        type="submit"
+                        className="py-2 px-4 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
+                      >
+                        {lang === 'zh' ? '更新密码' : 'Update PIN'}
+                      </button>
+                    </div>
+                    {pinChangeMsg && (
+                      <p className="text-xs text-[#F0B857]">{pinChangeMsg}</p>
+                    )}
+                  </form>
+
+                  {/* Data Import / Export / Reset */}
+                  <div className="p-5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleExportJson}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF6F0]/[0.07] hover:bg-[#FAF6F0]/14 text-xs font-medium cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{lang === 'zh' ? '导出备份 JSON' : 'Export JSON'}</span>
+                      </button>
+
+                      <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF6F0]/[0.07] hover:bg-[#FAF6F0]/14 text-xs font-medium cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{lang === 'zh' ? '导入备份 JSON' : 'Import JSON'}</span>
+                        <input
+                          type="file"
+                          accept="application/json"
+                          className="hidden"
+                          onChange={handleImportJson}
+                        />
+                      </label>
+                    </div>
+
+                    {!confirmReset ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E57358]/35 text-xs text-[#E57358] hover:bg-[#E57358]/10 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{lang === 'zh' ? '恢复默认' : 'Factory Reset'}</span>
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetToDefaults();
+                            setConfirmReset(false);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-[#E57358] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          {lang === 'zh' ? '确认重置' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="px-3 py-2 text-xs text-[#8A7B6C] cursor-pointer"
+                        >
+                          {lang === 'zh' ? '取消' : 'Cancel'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
