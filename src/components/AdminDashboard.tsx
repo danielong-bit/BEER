@@ -3,6 +3,7 @@ import {
   useSiteData,
   BeerStyle,
   SiteAssets,
+  DEFAULT_HERO_FRAMING,
 } from '../context/SiteDataContext';
 import {
   ResilientImage,
@@ -29,9 +30,14 @@ import {
   KeyRound,
   Delete,
   Radio,
+  Calendar,
+  Eye,
+  EyeOff,
+  Move,
+  ZoomIn,
 } from 'lucide-react';
 
-type AdminTab = 'drinks' | 'experiences' | 'media' | 'reviews' | 'settings';
+type AdminTab = 'events' | 'drinks' | 'experiences' | 'media' | 'reviews' | 'settings';
 
 export const AdminDashboard: React.FC = () => {
   const {
@@ -43,6 +49,9 @@ export const AdminDashboard: React.FC = () => {
     unlockAdmin,
     lockAdmin,
     changePasscode,
+    addEvent,
+    updateEvent,
+    deleteEvent,
     updateDrink,
     addDrink,
     deleteDrink,
@@ -55,6 +64,7 @@ export const AdminDashboard: React.FC = () => {
     addTestimonial,
     deleteTestimonial,
     updateAsset,
+    updateHeroFraming,
     updatePromoBanner,
     updateVenueSettings,
     importCMSData,
@@ -64,8 +74,18 @@ export const AdminDashboard: React.FC = () => {
 
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
-  const [activeTab, setActiveTab] = useState<AdminTab>('drinks');
+  const [activeTab, setActiveTab] = useState<AdminTab>('media');
   const [confirmReset, setConfirmReset] = useState(false);
+
+  // Add event form
+  const [showAddEvent, setShowAddEvent] = useState(false);
+  const [evtTitleZh, setEvtTitleZh] = useState('');
+  const [evtTitleEn, setEvtTitleEn] = useState('');
+  const [evtDateIso, setEvtDateIso] = useState('2027-01-29');
+  const [evtTimeZh, setEvtTimeZh] = useState('下午 3:30 起');
+  const [evtHighlightZh, setEvtHighlightZh] = useState('自助餐 · 冰啤畅饮');
+  const [evtDressZh, setEvtDressZh] = useState('自由装著');
+  const [evtPoster, setEvtPoster] = useState('/images/event-nye-2027.jpg');
 
   // Add drink form
   const [showAddDrink, setShowAddDrink] = useState(false);
@@ -110,7 +130,6 @@ export const AdminDashboard: React.FC = () => {
     [unlockAdmin]
   );
 
-  // Keyboard PIN entry support on lock screen
   useEffect(() => {
     if (!isAdminOpen || isAdminUnlocked) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -145,6 +164,32 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const handleCreateEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!evtTitleZh.trim()) return;
+    addEvent({
+      active: true,
+      badgeZh: evtDateIso.slice(5).replace('-', '/') + ' 限定派对',
+      badgeEn: evtDateIso.slice(5) + ' PARTY',
+      titleZh: evtTitleZh.trim(),
+      titleEn: evtTitleEn.trim() || evtTitleZh.trim(),
+      dateIso: evtDateIso,
+      dateDisplayZh: evtDateIso,
+      dateDisplayEn: evtDateIso,
+      timeZh: evtTimeZh.trim() || '下午 3:30 起',
+      timeEn: evtTimeZh.trim() || 'From 3:30 PM',
+      highlightZh: evtHighlightZh.trim() || '自助餐派对',
+      highlightEn: evtHighlightZh.trim() || 'Buffet Party',
+      dressCodeZh: evtDressZh.trim() || '自由',
+      dressCodeEn: evtDressZh.trim() || 'Free',
+      poster: evtPoster,
+      accentColor: '#F0B857',
+    });
+    setEvtTitleZh('');
+    setEvtTitleEn('');
+    setShowAddEvent(false);
+  };
+
   const handleCreateDrink = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBrand.trim()) return;
@@ -156,6 +201,7 @@ export const AdminDashboard: React.FC = () => {
       bucket1: newBucket1.trim() || 'RM108',
       bucket2: newBucket2.trim() || 'RM210',
       carton: newCarton.trim() ? newCarton.trim() : null,
+      image: newStyle === 'stout' ? '/images/beer-guinness.jpg' : '/images/beer-tiger.jpg',
       liquidColor: newStyle === 'stout' ? '#1B110C' : '#E5AC53',
       foamColor: newStyle === 'stout' ? '#E8D5B7' : '#FAF3E6',
       taglineZh: newTaglineZh,
@@ -223,11 +269,14 @@ export const AdminDashboard: React.FC = () => {
     }
   };
 
+  const framing = data.heroFraming || DEFAULT_HERO_FRAMING;
+
   const navTabs: { id: AdminTab; zh: string; en: string; icon: React.ReactNode; count?: number }[] = [
-    { id: 'drinks', zh: '酒水', en: 'Drinks', icon: <Beer className="w-4 h-4" />, count: data.drinks.length },
-    { id: 'experiences', zh: '体验', en: 'Zones', icon: <Sparkles className="w-4 h-4" />, count: data.experiences.length },
-    { id: 'media', zh: '图片相册', en: 'Media', icon: <ImageIcon className="w-4 h-4" />, count: data.gallery.length },
-    { id: 'reviews', zh: '好评', en: 'Reviews', icon: <MessageSquareQuote className="w-4 h-4" />, count: data.testimonials.length },
+    { id: 'media', zh: '封面与相册', en: 'Hero & Media', icon: <ImageIcon className="w-4 h-4" />, count: data.gallery.length },
+    { id: 'events', zh: '派对活动', en: 'Events', icon: <Calendar className="w-4 h-4" />, count: (data.events || []).length },
+    { id: 'drinks', zh: '酒水菜单', en: 'Drinks', icon: <Beer className="w-4 h-4" />, count: data.drinks.length },
+    { id: 'experiences', zh: '空间体验', en: 'Zones', icon: <Sparkles className="w-4 h-4" />, count: data.experiences.length },
+    { id: 'reviews', zh: '顾客好评', en: 'Reviews', icon: <MessageSquareQuote className="w-4 h-4" />, count: data.testimonials.length },
     { id: 'settings', zh: '门店设定', en: 'Settings', icon: <Settings className="w-4 h-4" /> },
   ];
 
@@ -238,7 +287,7 @@ export const AdminDashboard: React.FC = () => {
       aria-modal="true"
       aria-label="Wonderful 9 Admin Studio"
     >
-      {/* LOCK SCREEN: Tactile Apple-style PIN Pad */}
+      {/* LOCK SCREEN */}
       {!isAdminUnlocked ? (
         <div
           className={`w-full max-w-[360px] glass-panel rounded-[32px] p-7 text-[#FAF6F0] ${
@@ -260,7 +309,6 @@ export const AdminDashboard: React.FC = () => {
             </button>
           </div>
 
-          {/* PIN Dots */}
           <div className="flex items-center justify-center gap-3.5 my-6">
             {[0, 1, 2, 3].map((idx) => (
               <span
@@ -276,7 +324,6 @@ export const AdminDashboard: React.FC = () => {
             ))}
           </div>
 
-          {/* Numeric Keypad */}
           <div className="grid grid-cols-3 gap-2.5">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (
               <button
@@ -314,7 +361,7 @@ export const AdminDashboard: React.FC = () => {
         </div>
       ) : (
         /* UNLOCKED BOSS CONTROL CENTER */
-        <div className="w-full max-w-[1220px] h-[90vh] bg-[#0D0A08] rounded-[28px] border border-[#FAF0E0]/14 text-[#FAF6F0] flex flex-col shadow-2xl overflow-hidden">
+        <div className="w-full max-w-[1240px] h-[90vh] bg-[#0D0A08] rounded-[28px] border border-[#FAF0E0]/14 text-[#FAF6F0] flex flex-col shadow-2xl overflow-hidden">
           {/* Top Control Bar */}
           <div className="px-5 py-3.5 bg-[#14100C] border-b border-[#FAF0E0]/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3">
@@ -322,7 +369,6 @@ export const AdminDashboard: React.FC = () => {
                 Wonderful 9 Studio
               </span>
 
-              {/* Instant Live Open/Closed Override Toggle */}
               <div className="flex items-center gap-1 p-1 rounded-xl bg-[#090705] border border-[#FAF0E0]/10 text-[11px]">
                 <Radio className="w-3 h-3 text-[#6CD17D] ml-1.5" />
                 {(['auto', 'open', 'closed'] as const).map((mode) => (
@@ -416,7 +462,480 @@ export const AdminDashboard: React.FC = () => {
             </aside>
 
             <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
-              {/* TAB 1: DRINKS */}
+              {/* TAB: HERO FRAMING & MEDIA */}
+              {activeTab === 'media' && (
+                <div className="space-y-7">
+                  {/* HERO PHOTO FRAMING STUDIO (X / Y / ZOOM) */}
+                  <div className="p-5 rounded-2xl bg-[#15110D] border border-[#F0B857]/35 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Move className="w-4 h-4 text-[#F0B857]" />
+                        <h3 className="font-display text-lg font-semibold text-[#FAF6F0]">
+                          {lang === 'zh' ? '首屏封面构图调节（上下左右 / 缩放）' : 'Hero Photo Framing'}
+                        </h3>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateHeroFraming({ x: 56, y: 22, scale: 1.04 })}
+                          className="px-2.5 py-1 rounded-lg bg-[#FAF6F0]/[0.07] hover:bg-[#F0B857]/20 text-[11px] text-[#E5D5C0] cursor-pointer"
+                        >
+                          {lang === 'zh' ? '招牌置顶' : 'Signboard'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateHeroFraming({ x: 64, y: 20, scale: 1.35 })}
+                          className="px-2.5 py-1 rounded-lg bg-[#FAF6F0]/[0.07] hover:bg-[#F0B857]/20 text-[11px] text-[#E5D5C0] cursor-pointer"
+                        >
+                          {lang === 'zh' ? '放大招牌' : 'Zoom Sign'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateHeroFraming({ x: 50, y: 50, scale: 1.0 })}
+                          className="px-2.5 py-1 rounded-lg bg-[#FAF6F0]/[0.07] hover:bg-[#F0B857]/20 text-[11px] text-[#E5D5C0] cursor-pointer"
+                        >
+                          {lang === 'zh' ? '置中' : 'Center'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateHeroFraming(DEFAULT_HERO_FRAMING)}
+                          className="p-1.5 rounded-lg bg-[#FAF6F0]/[0.07] hover:text-[#F0B857] text-[#8A7B6C] cursor-pointer"
+                          title={lang === 'zh' ? '恢复默认' : 'Reset'}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                      {/* Live Simulated Hero Preview */}
+                      <div className="lg:col-span-7 relative aspect-[16/9] rounded-2xl overflow-hidden bg-[#070605] border border-[#FAF0E0]/15">
+                        <ResilientImage
+                          src={data.assets.heroMain}
+                          alt="Hero Preview"
+                          className="w-full h-full object-cover transition-transform duration-150"
+                          style={{
+                            objectPosition: `${framing.x}% ${framing.y}%`,
+                            transform: `scale(${framing.scale})`,
+                            transformOrigin: `${framing.x}% ${framing.y}%`,
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#070605] via-[#070605]/40 to-[#070605]/15 pointer-events-none" />
+                        <div className="absolute top-2.5 inset-x-3 h-5 rounded-lg bg-black/55 backdrop-blur-md border border-white/10 pointer-events-none flex items-center px-2">
+                          <span className="w-8 h-1.5 rounded-full bg-[#F0B857]/70" />
+                        </div>
+                        <div className="absolute bottom-3 left-3.5 pointer-events-none">
+                          <div className="text-[11px] font-display font-semibold text-white">
+                            今晚不赶时间
+                          </div>
+                          <div className="text-[10px] font-semibold text-[#F0B857]">
+                            冰啤 · PR · 唱 K · 桌球
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Tactile Sliders: X / Y / Scale */}
+                      <div className="lg:col-span-5 space-y-4">
+                        <label className="block space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#CBBBA8]">
+                              {lang === 'zh' ? '左右移动 (X)' : 'Horizontal (X)'}
+                            </span>
+                            <span className="font-mono text-[#F0B857]">{framing.x}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={framing.x}
+                            onChange={(e) => updateHeroFraming({ x: Number(e.target.value) })}
+                            className="w-full accent-[#F0B857] cursor-pointer"
+                          />
+                        </label>
+
+                        <label className="block space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#CBBBA8]">
+                              {lang === 'zh' ? '上下移动 (Y)' : 'Vertical (Y)'}
+                            </span>
+                            <span className="font-mono text-[#F0B857]">{framing.y}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={framing.y}
+                            onChange={(e) => updateHeroFraming({ y: Number(e.target.value) })}
+                            className="w-full accent-[#F0B857] cursor-pointer"
+                          />
+                        </label>
+
+                        <label className="block space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="inline-flex items-center gap-1 text-[#CBBBA8]">
+                              <ZoomIn className="w-3.5 h-3.5 text-[#F0B857]" />
+                              {lang === 'zh' ? '放大 / 缩小' : 'Zoom'}
+                            </span>
+                            <span className="font-mono text-[#F0B857]">
+                              {Math.round(framing.scale * 100)}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={100}
+                            max={200}
+                            value={Math.round(framing.scale * 100)}
+                            onChange={(e) =>
+                              updateHeroFraming({ scale: Number(e.target.value) / 100 })
+                            }
+                            className="w-full accent-[#F0B857] cursor-pointer"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Primary Assets */}
+                  <div>
+                    <h3 className="font-display text-xl font-semibold mb-3">
+                      {lang === 'zh' ? '主视觉图片' : 'Primary Assets'}
+                    </h3>
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+                      {(
+                        [
+                          { key: 'logo', zh: 'Logo', en: 'Logo' },
+                          { key: 'heroMain', zh: '首屏主图', en: 'Hero Main' },
+                          { key: 'heroInset', zh: '首屏副图', en: 'Hero Inset' },
+                          { key: 'groupBuffet', zh: '包场配图', en: 'Buffet' },
+                          { key: 'visitStorefront', zh: '门店实景', en: 'Storefront' },
+                        ] as { key: keyof SiteAssets; zh: string; en: string }[]
+                      ).map((slot) => (
+                        <div
+                          key={slot.key}
+                          className="p-3 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
+                        >
+                          <div className="text-[11px] font-semibold text-[#F0B857]">
+                            {lang === 'zh' ? slot.zh : slot.en}
+                          </div>
+                          <div className="aspect-[4/3] rounded-xl bg-[#090705] overflow-hidden border border-[#FAF0E0]/10">
+                            <ResilientImage
+                              src={data.assets[slot.key]}
+                              alt={slot.en}
+                              className={`w-full h-full ${
+                                slot.key === 'logo' ? 'object-contain p-2' : 'object-cover'
+                              }`}
+                            />
+                          </div>
+                          <label className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 btn-gold rounded-xl text-[11px] font-semibold cursor-pointer">
+                            <Upload className="w-3 h-3" />
+                            <span>{lang === 'zh' ? '上传' : 'Upload'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) =>
+                                handleFileUpload(e, (url) => updateAsset(slot.key, url))
+                              }
+                            />
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Venue Gallery */}
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="font-display text-xl font-semibold">
+                        {lang === 'zh' ? '店内相册' : 'Venue Gallery'}
+                      </h3>
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer">
+                        <Plus className="w-4 h-4" />
+                        <span>{lang === 'zh' ? '新增照片' : 'Add Photo'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleFileUpload(e, (url) =>
+                              addGalleryItem({
+                                image: url,
+                                titleZh: '店内实景',
+                                titleEn: 'Inside Wonderful 9',
+                                captionZh: 'Metro Prima · Kepong',
+                                captionEn: 'Metro Prima · Kepong',
+                                span: 'standard',
+                              })
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {data.gallery.map((item) => (
+                        <div
+                          key={item.id}
+                          className="p-3.5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
+                        >
+                          <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[#090705]">
+                            <ResilientImage
+                              src={item.image}
+                              alt={item.titleZh}
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => deleteGalleryItem(item.id)}
+                              className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/75 text-[#E57358] hover:bg-[#E57358] hover:text-white transition-colors cursor-pointer"
+                              aria-label="Delete photo"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={item.titleZh}
+                              onChange={(e) =>
+                                updateGalleryItem(item.id, { titleZh: e.target.value })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                            <input
+                              type="text"
+                              value={item.titleEn}
+                              onChange={(e) =>
+                                updateGalleryItem(item.id, { titleEn: e.target.value })
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: EVENTS MANAGER */}
+              {activeTab === 'events' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-display text-xl font-semibold">
+                      {lang === 'zh' ? '派对活动管理' : 'Special Events'}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddEvent((p) => !p)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{lang === 'zh' ? '新增活动' : 'Add Event'}</span>
+                    </button>
+                  </div>
+
+                  {showAddEvent && (
+                    <form
+                      onSubmit={handleCreateEvent}
+                      className="p-4 rounded-2xl bg-[#16110D] border border-[#F0B857]/40 space-y-3"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input
+                          type="text"
+                          required
+                          value={evtTitleZh}
+                          onChange={(e) => setEvtTitleZh(e.target.value)}
+                          placeholder="活动中文标题 *"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <input
+                          type="text"
+                          value={evtTitleEn}
+                          onChange={(e) => setEvtTitleEn(e.target.value)}
+                          placeholder="English Title"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <input
+                          type="date"
+                          value={evtDateIso}
+                          onChange={(e) => setEvtDateIso(e.target.value)}
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs font-mono text-[#F0B857]"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input
+                          type="text"
+                          value={evtTimeZh}
+                          onChange={(e) => setEvtTimeZh(e.target.value)}
+                          placeholder="开始时间"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <input
+                          type="text"
+                          value={evtHighlightZh}
+                          onChange={(e) => setEvtHighlightZh(e.target.value)}
+                          placeholder="活动亮点"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                        <input
+                          type="text"
+                          value={evtDressZh}
+                          onChange={(e) => setEvtDressZh(e.target.value)}
+                          placeholder="Dress Code"
+                          className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/15 text-xs text-[#FAF6F0]"
+                        />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF6F0]/[0.07] hover:bg-[#FAF6F0]/14 text-xs cursor-pointer">
+                          <Upload className="w-3.5 h-3.5 text-[#F0B857]" />
+                          <span>{lang === 'zh' ? '上传海报' : 'Upload Poster'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e, (url) => setEvtPoster(url))}
+                          />
+                        </label>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setShowAddEvent(false)}
+                            className="px-3 py-1.5 text-xs text-[#8A7B6C] cursor-pointer"
+                          >
+                            {lang === 'zh' ? '取消' : 'Cancel'}
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-4 py-1.5 btn-gold rounded-xl text-xs font-semibold cursor-pointer"
+                          >
+                            {lang === 'zh' ? '发布活动' : 'Publish'}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="space-y-4">
+                    {(data.events || []).map((evt) => (
+                      <div
+                        key={evt.id}
+                        className="p-4 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] grid grid-cols-1 lg:grid-cols-12 gap-4"
+                      >
+                        <div className="lg:col-span-3 space-y-2">
+                          <div className="aspect-[3/4] rounded-xl overflow-hidden bg-[#090705] border border-[#FAF0E0]/10">
+                            <ResilientImage
+                              src={evt.poster}
+                              alt={evt.titleZh}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <label className="w-full inline-flex items-center justify-center gap-1.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer">
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{lang === 'zh' ? '更换海报' : 'Change Poster'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) =>
+                                handleFileUpload(e, (url) => updateEvent(evt.id, { poster: url }))
+                              }
+                            />
+                          </label>
+                        </div>
+
+                        <div className="lg:col-span-9 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="color"
+                                value={evt.accentColor}
+                                onChange={(e) =>
+                                  updateEvent(evt.id, { accentColor: e.target.value })
+                                }
+                                className="w-7 h-7 rounded-lg bg-transparent border-0 cursor-pointer"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => updateEvent(evt.id, { active: !evt.active })}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                                  evt.active
+                                    ? 'bg-[#6CD17D]/15 border-[#6CD17D]/40 text-[#6CD17D]'
+                                    : 'bg-[#FAF6F0]/[0.05] border-[#FAF0E0]/10 text-[#8A7B6C]'
+                                }`}
+                              >
+                                {evt.active ? (
+                                  <Eye className="w-3.5 h-3.5" />
+                                ) : (
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                )}
+                                <span>{evt.active ? (lang === 'zh' ? '显示中' : 'Live') : (lang === 'zh' ? '已隐藏' : 'Hidden')}</span>
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => deleteEvent(evt.id)}
+                              className="p-1.5 rounded-lg text-[#8A7B6C] hover:text-[#E57358] cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              type="text"
+                              value={evt.titleZh}
+                              onChange={(e) => updateEvent(evt.id, { titleZh: e.target.value })}
+                              placeholder="中文标题"
+                              className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                            <input
+                              type="text"
+                              value={evt.titleEn}
+                              onChange={(e) => updateEvent(evt.id, { titleEn: e.target.value })}
+                              placeholder="English Title"
+                              className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                            <input
+                              type="date"
+                              value={evt.dateIso}
+                              onChange={(e) => updateEvent(evt.id, { dateIso: e.target.value })}
+                              className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
+                            />
+                            <input
+                              type="text"
+                              value={evt.timeZh}
+                              onChange={(e) => updateEvent(evt.id, { timeZh: e.target.value })}
+                              placeholder="时间"
+                              className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                            <input
+                              type="text"
+                              value={evt.highlightZh}
+                              onChange={(e) =>
+                                updateEvent(evt.id, { highlightZh: e.target.value })
+                              }
+                              placeholder="美食 / 活动亮点"
+                              className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                            <input
+                              type="text"
+                              value={evt.dressCodeZh}
+                              onChange={(e) =>
+                                updateEvent(evt.id, { dressCodeZh: e.target.value })
+                              }
+                              placeholder="Dress Code"
+                              className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: DRINKS */}
               {activeTab === 'drinks' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-3">
@@ -526,16 +1045,30 @@ export const AdminDashboard: React.FC = () => {
                         className="p-4 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-3"
                       >
                         <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-center">
-                          <div className="col-span-2 sm:col-span-3 flex items-center gap-2">
-                            <input
-                              type="color"
-                              value={drink.liquidColor}
-                              onChange={(e) =>
-                                updateDrink(drink.id, { liquidColor: e.target.value })
-                              }
-                              aria-label="Beer color"
-                              className="w-7 h-7 rounded-lg bg-transparent border-0 cursor-pointer shrink-0"
-                            />
+                          <div className="col-span-2 sm:col-span-4 flex items-center gap-2.5">
+                            <label
+                              className="relative w-10 h-10 rounded-xl overflow-hidden bg-[#090705] border border-[#FAF0E0]/15 shrink-0 cursor-pointer group"
+                              title={lang === 'zh' ? '更换啤酒照片' : 'Upload beer photo'}
+                            >
+                              <ResilientImage
+                                src={drink.image || '/images/beer-tiger.jpg'}
+                                alt={drink.brand}
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                <Upload className="w-3.5 h-3.5 text-[#F0B857]" />
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleFileUpload(e, (url) =>
+                                    updateDrink(drink.id, { image: url })
+                                  )
+                                }
+                              />
+                            </label>
                             <input
                               type="text"
                               value={drink.brand}
@@ -574,10 +1107,9 @@ export const AdminDashboard: React.FC = () => {
                               })
                             }
                             aria-label="1 Carton price"
-                            className="sm:col-span-2 px-3 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
+                            className="sm:col-span-1 px-2.5 py-1.5 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
                           />
 
-                          {/* Quick Action Toggles */}
                           <div className="col-span-2 sm:col-span-3 flex items-center justify-end gap-1">
                             <button
                               type="button"
@@ -638,7 +1170,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 2: EXPERIENCES */}
+              {/* TAB: EXPERIENCES */}
               {activeTab === 'experiences' && (
                 <div className="space-y-4">
                   <h3 className="font-display text-xl font-semibold">
@@ -742,132 +1274,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 3: MEDIA & GALLERY */}
-              {activeTab === 'media' && (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="font-display text-xl font-semibold mb-3">
-                      {lang === 'zh' ? '主视觉图片' : 'Primary Assets'}
-                    </h3>
-                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-                      {(
-                        [
-                          { key: 'logo', zh: 'Logo', en: 'Logo' },
-                          { key: 'heroMain', zh: '首屏主图', en: 'Hero Main' },
-                          { key: 'heroInset', zh: '首屏副图', en: 'Hero Inset' },
-                          { key: 'groupBuffet', zh: '包场配图', en: 'Buffet' },
-                          { key: 'visitStorefront', zh: '门店实景', en: 'Storefront' },
-                        ] as { key: keyof SiteAssets; zh: string; en: string }[]
-                      ).map((slot) => (
-                        <div
-                          key={slot.key}
-                          className="p-3 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
-                        >
-                          <div className="text-[11px] font-semibold text-[#F0B857]">
-                            {lang === 'zh' ? slot.zh : slot.en}
-                          </div>
-                          <div className="aspect-[4/3] rounded-xl bg-[#090705] overflow-hidden border border-[#FAF0E0]/10">
-                            <ResilientImage
-                              src={data.assets[slot.key]}
-                              alt={slot.en}
-                              className={`w-full h-full ${
-                                slot.key === 'logo' ? 'object-contain p-2' : 'object-cover'
-                              }`}
-                            />
-                          </div>
-                          <label className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 btn-gold rounded-xl text-[11px] font-semibold cursor-pointer">
-                            <Upload className="w-3 h-3" />
-                            <span>{lang === 'zh' ? '上传' : 'Upload'}</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) =>
-                                handleFileUpload(e, (url) => updateAsset(slot.key, url))
-                              }
-                            />
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Gallery Manager with Add + Delete */}
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-display text-xl font-semibold">
-                        {lang === 'zh' ? '店内相册' : 'Venue Gallery'}
-                      </h3>
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 btn-gold rounded-xl text-xs font-semibold cursor-pointer">
-                        <Plus className="w-4 h-4" />
-                        <span>{lang === 'zh' ? '新增照片' : 'Add Photo'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleFileUpload(e, (url) =>
-                              addGalleryItem({
-                                image: url,
-                                titleZh: '店内实景',
-                                titleEn: 'Inside Wonderful 9',
-                                captionZh: 'Metro Prima · Kepong',
-                                captionEn: 'Metro Prima · Kepong',
-                                span: 'standard',
-                              })
-                            )
-                          }
-                        />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      {data.gallery.map((item) => (
-                        <div
-                          key={item.id}
-                          className="p-3.5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-2.5"
-                        >
-                          <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-[#090705]">
-                            <ResilientImage
-                              src={item.image}
-                              alt={item.titleZh}
-                              className="w-full h-full object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => deleteGalleryItem(item.id)}
-                              className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/75 text-[#E57358] hover:bg-[#E57358] hover:text-white transition-colors cursor-pointer"
-                              aria-label="Delete photo"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="text"
-                              value={item.titleZh}
-                              onChange={(e) =>
-                                updateGalleryItem(item.id, { titleZh: e.target.value })
-                              }
-                              className="px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
-                            />
-                            <input
-                              type="text"
-                              value={item.titleEn}
-                              onChange={(e) =>
-                                updateGalleryItem(item.id, { titleEn: e.target.value })
-                              }
-                              className="px-2.5 py-1.5 rounded-lg bg-[#090705] border border-[#FAF0E0]/12 text-xs text-[#FAF6F0]"
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 4: REVIEWS */}
+              {/* TAB: REVIEWS */}
               {activeTab === 'reviews' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -1014,10 +1421,9 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 5: VENUE SETTINGS, PASSCODE & BACKUP */}
+              {/* TAB: SETTINGS */}
               {activeTab === 'settings' && (
                 <div className="space-y-5">
-                  {/* Venue Details */}
                   <div className="p-5 rounded-2xl bg-[#15110D] border border-[#FAF0E0]/[0.09] space-y-3">
                     <h3 className="font-display text-lg font-semibold text-[#F0B857]">
                       {lang === 'zh' ? '门店资料' : 'Venue Info'}

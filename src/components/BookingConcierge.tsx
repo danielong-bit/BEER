@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSiteData, ExperienceCategory } from '../context/SiteDataContext';
 import {
   MessageCircle,
@@ -14,6 +14,7 @@ import {
   Beer,
   ArrowRight,
   X,
+  Calendar,
 } from 'lucide-react';
 
 const ZONE_OPTIONS: {
@@ -29,7 +30,7 @@ const ZONE_OPTIONS: {
   { id: 'dining', zh: '大厅聚会', en: 'Lounge', icon: <Beer className="w-4 h-4" /> },
 ];
 
-const TIME_SLOTS = ['17:30', '18:30', '19:30', '20:30', '21:30', '22:30', '23:30', '00:30'];
+const TIME_SLOTS = ['15:30', '17:30', '18:30', '19:30', '20:30', '21:30', '22:30', '23:30'];
 
 function formatDateOffset(daysOffset: number): string {
   const d = new Date();
@@ -43,6 +44,8 @@ export const BookingConcierge: React.FC = () => {
     lang,
     selectedZone,
     setSelectedZone,
+    selectedEventId,
+    setSelectedEventId,
     tableTab,
     tabTotalRM,
     addToTab,
@@ -61,6 +64,23 @@ export const BookingConcierge: React.FC = () => {
   const [bookingTime, setBookingTime] = useState('20:30');
   const [bookingNote, setBookingNote] = useState('');
   const [copied, setCopied] = useState(false);
+
+  const activeEvents = useMemo(
+    () => (data.events || []).filter((e) => e.active),
+    [data.events]
+  );
+
+  const selectedEvent = useMemo(
+    () => activeEvents.find((e) => e.id === selectedEventId) || null,
+    [activeEvents, selectedEventId]
+  );
+
+  useEffect(() => {
+    if (selectedEvent) {
+      if (selectedEvent.dateIso) setBookingDate(selectedEvent.dateIso);
+      setBookingTime('18:30');
+    }
+  }, [selectedEvent]);
 
   const zoneLabel = useMemo(() => {
     const found = ZONE_OPTIONS.find((z) => z.id === selectedZone);
@@ -90,9 +110,16 @@ export const BookingConcierge: React.FC = () => {
       ? `${partyCount} 位`
       : `${partyCount} guests`;
 
+    const eventLine = selectedEvent
+      ? lang === 'zh'
+        ? `活动：${selectedEvent.titleZh} (${selectedEvent.dateDisplayZh})`
+        : `Event: ${selectedEvent.titleEn} (${selectedEvent.dateDisplayEn})`
+      : null;
+
     if (lang === 'zh') {
       return [
         `你好 ${data.venue.name}，我想订台：`,
+        ...(eventLine ? [eventLine] : []),
         `区域：${zoneLabel}`,
         `日期：${bookingDate} · ${bookingTime}`,
         `人数：${paxText}`,
@@ -105,6 +132,7 @@ export const BookingConcierge: React.FC = () => {
 
     return [
       `Hi ${data.venue.name}, table booking:`,
+      ...(eventLine ? [eventLine] : []),
       `Zone: ${zoneLabel}`,
       `When: ${bookingDate} · ${bookingTime}`,
       `Party: ${paxText}`,
@@ -116,6 +144,7 @@ export const BookingConcierge: React.FC = () => {
   }, [
     lang,
     data.venue.name,
+    selectedEvent,
     zoneLabel,
     bookingDate,
     bookingTime,
@@ -168,8 +197,41 @@ export const BookingConcierge: React.FC = () => {
           {/* LEFT 7 COLS: Tactile Interactive Composer */}
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-7 p-5 sm:p-8 lg:p-10 space-y-6 border-b lg:border-b-0 lg:border-r border-[#FAF0E0]/[0.08]"
+            className="lg:col-span-7 p-5 sm:p-8 lg:p-10 space-y-5 border-b lg:border-b-0 lg:border-r border-[#FAF0E0]/[0.08]"
           >
+            {/* Active Special Events Quick Selector */}
+            {activeEvents.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {activeEvents.map((evt) => {
+                  const isSel = selectedEventId === evt.id;
+                  return (
+                    <button
+                      key={evt.id}
+                      type="button"
+                      onClick={() => {
+                        if (isSel) {
+                          setSelectedEventId(null);
+                        } else {
+                          setSelectedEventId(evt.id);
+                          setSelectedZone('buffet');
+                          setBookingDate(evt.dateIso);
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer border ${
+                        isSel
+                          ? 'btn-gold border-transparent font-semibold'
+                          : 'bg-[#0C0A08] border-[#FAF0E0]/15 text-[#E5D5C0] hover:border-[#F0B857]'
+                      }`}
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>{lang === 'zh' ? evt.badgeZh : evt.badgeEn}</span>
+                      {isSel && <X className="w-3 h-3 ml-0.5" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Zone Selector Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {ZONE_OPTIONS.map((z) => {
@@ -197,39 +259,43 @@ export const BookingConcierge: React.FC = () => {
             {/* Date + Party Size Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Quick Date Pills + Picker */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setBookingDate(todayStr)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                      bookingDate === todayStr
-                        ? 'bg-[#F0B857]/18 border-[#F0B857] text-[#F0B857] font-semibold'
-                        : 'bg-[#0C0A08] border-[#FAF0E0]/10 text-[#CBBBA8]'
-                    }`}
-                  >
-                    {lang === 'zh' ? '今晚' : 'Tonight'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBookingDate(tomorrowStr)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                      bookingDate === tomorrowStr
-                        ? 'bg-[#F0B857]/18 border-[#F0B857] text-[#F0B857] font-semibold'
-                        : 'bg-[#0C0A08] border-[#FAF0E0]/10 text-[#CBBBA8]'
-                    }`}
-                  >
-                    {lang === 'zh' ? '明晚' : 'Tomorrow'}
-                  </button>
-                  <input
-                    type="date"
-                    min={todayStr}
-                    value={bookingDate}
-                    onChange={(e) => setBookingDate(e.target.value)}
-                    aria-label="Booking date"
-                    className="w-[126px] px-2.5 py-2 rounded-xl bg-[#0C0A08] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0] focus:border-[#F0B857] focus:outline-none"
-                  />
-                </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedEventId(null);
+                    setBookingDate(todayStr);
+                  }}
+                  className={`flex-1 py-2.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                    bookingDate === todayStr
+                      ? 'bg-[#F0B857]/18 border-[#F0B857] text-[#F0B857] font-semibold'
+                      : 'bg-[#0C0A08] border-[#FAF0E0]/10 text-[#CBBBA8]'
+                  }`}
+                >
+                  {lang === 'zh' ? '今晚' : 'Tonight'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedEventId(null);
+                    setBookingDate(tomorrowStr);
+                  }}
+                  className={`flex-1 py-2.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                    bookingDate === tomorrowStr
+                      ? 'bg-[#F0B857]/18 border-[#F0B857] text-[#F0B857] font-semibold'
+                      : 'bg-[#0C0A08] border-[#FAF0E0]/10 text-[#CBBBA8]'
+                  }`}
+                >
+                  {lang === 'zh' ? '明晚' : 'Tomorrow'}
+                </button>
+                <input
+                  type="date"
+                  min={todayStr}
+                  value={bookingDate}
+                  onChange={(e) => setBookingDate(e.target.value)}
+                  aria-label="Booking date"
+                  className="w-[126px] px-2.5 py-2 rounded-xl bg-[#0C0A08] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0] focus:border-[#F0B857] focus:outline-none"
+                />
               </div>
 
               {/* Tactile Party Stepper */}
@@ -369,8 +435,8 @@ export const BookingConcierge: React.FC = () => {
                 onChange={(e) => setBookingNote(e.target.value)}
                 placeholder={
                   lang === 'zh'
-                    ? '备注（如：3位PR、生日布置、桌球台旁）'
-                    : 'Note (e.g. 3 PR hostesses, birthday, near snooker)'
+                    ? '备注（如：3位PR、红白派对、桌球台旁）'
+                    : 'Note (e.g. 3 PR hostesses, Christmas buffet, near snooker)'
                 }
                 className="sm:col-span-2 w-full px-4 py-3 rounded-xl bg-[#0C0A08] border border-[#FAF0E0]/12 text-sm text-[#FAF6F0] placeholder-[#6E6053] focus:border-[#F0B857] focus:outline-none"
               />

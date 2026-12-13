@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { SiteDataProvider, useSiteData, ExperienceCategory } from './context/SiteDataContext';
 import { ResilientImage } from './components/ResilientImage';
+import { EventsShowcase } from './components/EventsShowcase';
 import { NightlifeBentoGrid } from './components/NightlifeBentoGrid';
 import { BeerScrollStage } from './components/BeerScrollStage';
 import { CustomerHighlightsMarquee } from './components/CustomerHighlightsMarquee';
@@ -26,6 +27,7 @@ import {
   Mic2,
   CircleDot,
   Utensils,
+  Calendar,
 } from 'lucide-react';
 
 function StorefrontContent() {
@@ -86,7 +88,6 @@ function StorefrontContent() {
       ? false
       : autoIsOpen;
 
-  // Scroll state for floating Back-to-Top
   useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 560);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -94,7 +95,6 @@ function StorefrontContent() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Lightbox keyboard navigation
   const closeLightbox = useCallback(() => setLightboxIdx(null), []);
   useEffect(() => {
     if (lightboxIdx === null) return;
@@ -120,9 +120,12 @@ function StorefrontContent() {
     window.setTimeout(() => setCopiedAddress(false), 2200);
   };
 
+  const activeEventsCount = (data.events || []).filter((e) => e.active).length;
+
   const navItems: [string, string][] =
     lang === 'zh'
       ? [
+          ...(activeEventsCount > 0 ? [['活动', '#events'] as [string, string]] : []),
           ['体验', '#experience'],
           ['冰啤', '#menu'],
           ['实景', '#gallery'],
@@ -130,6 +133,7 @@ function StorefrontContent() {
           ['位置', '#visit'],
         ]
       : [
+          ...(activeEventsCount > 0 ? [['Events', '#events'] as [string, string]] : []),
           ['Vibes', '#experience'],
           ['Beer', '#menu'],
           ['Gallery', '#gallery'],
@@ -150,6 +154,7 @@ function StorefrontContent() {
   ];
 
   const waDirectUrl = `https://wa.me/${data.venue.whatsappNumber.replace(/[^0-9]/g, '')}`;
+  const framing = data.heroFraming || { x: 56, y: 22, scale: 1.04 };
 
   return (
     <div className="min-h-screen bg-[#070605] text-[#FAF6F0] pb-20 md:pb-0">
@@ -184,7 +189,6 @@ function StorefrontContent() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            {/* Bilingual Toggle */}
             <button
               type="button"
               onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
@@ -194,7 +198,6 @@ function StorefrontContent() {
               {lang === 'zh' ? 'EN' : '中文'}
             </button>
 
-            {/* Boss Admin Studio Trigger */}
             <button
               type="button"
               onClick={() => setIsAdminOpen(true)}
@@ -205,7 +208,6 @@ function StorefrontContent() {
               <SlidersHorizontal className="w-4 h-4" />
             </button>
 
-            {/* Primary CTA */}
             <a
               href="#reserve"
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 btn-gold rounded-xl text-xs font-semibold"
@@ -225,7 +227,6 @@ function StorefrontContent() {
           </div>
         </div>
 
-        {/* Mobile Glass Dropdown */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.nav
@@ -251,63 +252,82 @@ function StorefrontContent() {
       </header>
 
       <main>
-        {/* FULL-BLEED CINEMATIC HERO */}
+        {/* FULL-BLEED CINEMATIC HERO WITH BOSS-ADJUSTABLE FRAMING */}
         <section
           id="top"
-          className="relative min-h-[88vh] sm:min-h-[92vh] flex items-end overflow-hidden pt-24 pb-10 sm:pb-14"
+          className="relative min-h-[88vh] sm:min-h-[92vh] flex items-end overflow-hidden pt-28 pb-10 sm:pb-14"
         >
-          {/* Full-Bleed Real Venue Photography */}
-          <div className="absolute inset-0 bg-[#070605]">
+          {/* Full-Bleed Real Venue Photography with Boss X/Y/Zoom Controls */}
+          <div className="absolute inset-0 bg-[#070605] overflow-hidden">
             <ResilientImage
               src={data.assets.heroMain}
               alt={data.venue.name}
-              className="w-full h-full object-cover object-center scale-[1.02]"
+              className="w-full h-full object-cover transition-transform duration-300"
+              style={{
+                objectPosition: `${framing.x}% ${framing.y}%`,
+                transform: `scale(${framing.scale})`,
+                transformOrigin: `${framing.x}% ${framing.y}%`,
+              }}
             />
+            {/* Balanced Scrim: Keeps Storefront Signboard Crisp on Top, High-Contrast Text on Bottom */}
             <div
-              className="absolute inset-0 bg-gradient-to-t from-[#070605] via-[#070605]/58 to-[#070605]/35"
+              className="absolute inset-0 bg-gradient-to-t from-[#070605] via-[#070605]/48 to-[#070605]/18"
               aria-hidden="true"
             />
             <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'radial-gradient(circle at 75% 28%, rgba(240, 184, 87, 0.2), transparent 50%)',
-              }}
+              className="absolute inset-0 bg-gradient-to-r from-[#070605]/70 via-[#070605]/25 to-transparent"
               aria-hidden="true"
             />
           </div>
 
           <div className="max-w-[1320px] w-full mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
             <div className="max-w-3xl space-y-5">
-              {/* Live Venue Status Pill */}
+              {/* Live Venue Status + Active Party Pill */}
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55 }}
-                className="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full glass-pill text-xs"
+                className="flex flex-wrap items-center gap-2"
               >
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#FAF6F0]">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      isOpenNow ? 'bg-[#6CD17D] animate-pulse' : 'bg-[#F0B857]'
-                    }`}
-                  />
-                  {isOpenNow
-                    ? lang === 'zh'
-                      ? '营业中'
-                      : 'OPEN NOW'
-                    : lang === 'zh'
-                    ? '15:30 营业'
-                    : 'OPENS 3:30 PM'}
-                </span>
-                <span className="text-[#FAF0E0]/20">·</span>
-                <span className="font-mono text-[#F0B857]">
-                  {data.venue.hoursDisplay} {klTimeStr ? `(${klTimeStr})` : ''}
-                </span>
-                <span className="hidden sm:inline text-[#FAF0E0]/20">·</span>
-                <span className="hidden sm:inline text-[#CBBBA8]">
-                  Metro Prima, Kepong
-                </span>
+                <div className="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full glass-pill text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#FAF6F0]">
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        isOpenNow ? 'bg-[#6CD17D] animate-pulse' : 'bg-[#F0B857]'
+                      }`}
+                    />
+                    {isOpenNow
+                      ? lang === 'zh'
+                        ? '营业中'
+                        : 'OPEN NOW'
+                      : lang === 'zh'
+                      ? '15:30 营业'
+                      : 'OPENS 3:30 PM'}
+                  </span>
+                  <span className="text-[#FAF0E0]/20">·</span>
+                  <span className="font-mono text-[#F0B857]">
+                    {data.venue.hoursDisplay} {klTimeStr ? `(${klTimeStr})` : ''}
+                  </span>
+                  <span className="hidden sm:inline text-[#FAF0E0]/20">·</span>
+                  <span className="hidden sm:inline text-[#CBBBA8]">
+                    Metro Prima, Kepong
+                  </span>
+                </div>
+
+                {activeEventsCount > 0 && (
+                  <a
+                    href="#events"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F0B857]/20 hover:bg-[#F0B857]/30 backdrop-blur-md border border-[#F0B857]/55 text-xs font-semibold text-[#F9E3A6] transition-colors"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-[#F0B857]" />
+                    <span>
+                      {lang === 'zh'
+                        ? '12/24 圣诞 · 12/31 跨年派对'
+                        : 'Dec 24 Xmas · Dec 31 NYE 2027'}
+                    </span>
+                    <ArrowRight className="w-3 h-3" />
+                  </a>
+                )}
               </motion.div>
 
               {/* Bold Minimalist Headline */}
@@ -399,13 +419,16 @@ function StorefrontContent() {
           </div>
         </section>
 
-        {/* SECTION 1: FULL-BLEED INTERACTIVE BENTO NIGHTLIFE SHOWCASE */}
+        {/* SECTION 1: UPCOMING FESTIVE EVENTS (CHRISTMAS & NYE 2027) */}
+        <EventsShowcase />
+
+        {/* SECTION 2: FULL-BLEED INTERACTIVE BENTO NIGHTLIFE SHOWCASE */}
         <NightlifeBentoGrid />
 
-        {/* SECTION 2: INTERACTIVE BEER TAP & LIVE TABLE TAB BUILDER */}
+        {/* SECTION 3: PHOTOREALISTIC BEER TAP & LIVE TABLE TAB BUILDER */}
         <BeerScrollStage />
 
-        {/* SECTION 3: INSIDE WONDERFUL 9 GALLERY */}
+        {/* SECTION 4: INSIDE WONDERFUL 9 GALLERY */}
         <section
           id="gallery"
           className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20"
@@ -447,13 +470,13 @@ function StorefrontContent() {
           </div>
         </section>
 
-        {/* SECTION 4: SOCIAL PROOF MARQUEE */}
+        {/* SECTION 5: SOCIAL PROOF MARQUEE */}
         <CustomerHighlightsMarquee />
 
-        {/* SECTION 5: INTERACTIVE BOOKING CONCIERGE */}
+        {/* SECTION 6: INTERACTIVE BOOKING CONCIERGE */}
         <BookingConcierge />
 
-        {/* SECTION 6: LOCATION & LIVE MAP */}
+        {/* SECTION 7: LOCATION & LIVE MAP */}
         <section
           id="visit"
           className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20"
@@ -495,7 +518,7 @@ function StorefrontContent() {
                 <ResilientImage
                   src={data.assets.visitStorefront}
                   alt={data.venue.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <iframe

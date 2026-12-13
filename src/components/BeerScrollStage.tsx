@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSiteData, DrinkPackage } from '../context/SiteDataContext';
+import { ResilientImage } from './ResilientImage';
 import {
   Plus,
   Minus,
@@ -48,7 +49,7 @@ export const BeerScrollStage: React.FC = () => {
         className="pointer-events-none absolute inset-0 transition-all duration-700"
         style={{
           background: activeDrink
-            ? `radial-gradient(ellipse 55% 45% at 22% 45%, ${activeDrink.liquidColor}22, transparent 68%)`
+            ? `radial-gradient(ellipse 55% 45% at 22% 45%, ${activeDrink.liquidColor}24, transparent 68%)`
             : undefined,
         }}
         aria-hidden="true"
@@ -91,127 +92,57 @@ export const BeerScrollStage: React.FC = () => {
         </div>
 
         {/* Main 12-Col Interactive Stage */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          {/* LEFT 4 COLS: Interactive Animated Beer Glass Visualizer */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
+          {/* LEFT 4 COLS: Photorealistic Ice-Cold Beer Studio Showcase (Zero Fake SVG) */}
           {activeDrink && (
-            <div className="lg:col-span-4 glass-panel rounded-[28px] p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
-              {/* Top Spec Chips */}
-              <div className="flex items-center justify-between gap-2 relative z-10">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF6F0]/[0.06] border border-[#FAF6F0]/10 text-[11px] font-mono text-[#FAF6F0]">
+            <div className="lg:col-span-4 relative rounded-[28px] overflow-hidden border border-[#FAF0E0]/14 bg-[#0B0907] min-h-[440px] sm:min-h-[490px] flex flex-col justify-between shadow-2xl">
+              {/* Full-Bleed Real Photorealistic Beer Photo with Smooth Crossfade */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeDrink.id}
+                  initial={{ opacity: 0, scale: 1.04 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0"
+                >
+                  <ResilientImage
+                    src={activeDrink.image || '/images/beer-tiger.jpg'}
+                    alt={activeDrink.brand}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-[#070605] via-[#070605]/25 to-[#070605]/45"
+                    aria-hidden="true"
+                  />
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Top Floating Spec Chips */}
+              <div className="relative z-10 p-5 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-mono text-[#FAF6F0]">
                   <ThermometerSnowflake className="w-3.5 h-3.5 text-[#7DD3FC]" />
                   {activeDrink.temp}
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-[#FAF6F0]/[0.06] border border-[#FAF6F0]/10 text-[11px] font-mono text-[#F0B857]">
+                <span className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[11px] font-mono text-[#F0B857]">
                   ABV {activeDrink.abv}
                 </span>
               </div>
 
-              {/* Animated Frosty Pint Glass SVG */}
-              <div className="my-6 flex items-center justify-center relative">
-                <div
-                  className="absolute w-44 h-44 rounded-full blur-3xl opacity-35 transition-colors duration-700"
-                  style={{ backgroundColor: activeDrink.liquidColor }}
-                  aria-hidden="true"
-                />
-                <svg
-                  viewBox="0 0 180 240"
-                  className="w-40 h-52 sm:w-44 sm:h-56 relative z-10 drop-shadow-[0_20px_35px_rgba(0,0,0,0.75)]"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <clipPath id="pint-clip">
-                      <path d="M36 28 L144 28 L131 212 C130 220 123 226 115 226 L65 226 C57 226 50 220 49 212 Z" />
-                    </clipPath>
-                    <linearGradient id="glass-sheen" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
-                      <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.04" />
-                      <stop offset="78%" stopColor="#FFFFFF" stopOpacity="0.02" />
-                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.18" />
-                    </linearGradient>
-                  </defs>
-
-                  {/* Liquid & Foam inside Glass */}
-                  <g clipPath="url(#pint-clip)">
-                    <rect
-                      x="30"
-                      y="64"
-                      width="120"
-                      height="170"
-                      fill={activeDrink.liquidColor}
-                      className="transition-all duration-700"
-                    />
-                    {/* Liquid Depth Gradient */}
-                    <rect
-                      x="30"
-                      y="64"
-                      width="120"
-                      height="170"
-                      fill="url(#glass-sheen)"
-                    />
-
-                    {/* Rising Carbonation Bubbles */}
-                    {[
-                      { cx: 64, cy: 205, r: 2.5, dur: '2.8s', delay: '0s' },
-                      { cx: 88, cy: 215, r: 2, dur: '3.4s', delay: '0.7s' },
-                      { cx: 108, cy: 200, r: 3, dur: '2.5s', delay: '1.3s' },
-                      { cx: 76, cy: 210, r: 1.8, dur: '3.1s', delay: '1.9s' },
-                      { cx: 118, cy: 214, r: 2.2, dur: '2.9s', delay: '0.4s' },
-                      { cx: 95, cy: 208, r: 2.6, dur: '3.6s', delay: '1.1s' },
-                    ].map((b, i) => (
-                      <circle
-                        key={i}
-                        cx={b.cx}
-                        cy={b.cy}
-                        r={b.r}
-                        fill={activeDrink.foamColor}
-                        className="beer-bubble"
-                        style={
-                          {
-                            '--dur': b.dur,
-                            '--delay': b.delay,
-                          } as React.CSSProperties
-                        }
-                      />
-                    ))}
-
-                    {/* Creamy Foam Head */}
-                    <path
-                      d="M30 42 Q55 34 80 42 T130 40 L150 42 L150 72 Q120 79 90 71 T30 72 Z"
-                      fill={activeDrink.foamColor}
-                      className="transition-all duration-700"
-                    />
-                  </g>
-
-                  {/* Outer Glass Outline & Specular Highlight */}
-                  <path
-                    d="M36 28 L144 28 L131 212 C130 220 123 226 115 226 L65 226 C57 226 50 220 49 212 Z"
-                    fill="none"
-                    stroke="rgba(255,250,240,0.32)"
-                    strokeWidth="2.5"
-                  />
-                  <path
-                    d="M49 44 L58 202"
-                    stroke="rgba(255,255,255,0.28)"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-
-              {/* Active Brand Info + 1-Tap Quick Add */}
-              <div className="relative z-10 text-center">
-                <div className="flex items-center justify-center gap-2">
-                  <h3 className="font-display text-2xl font-semibold text-[#FAF6F0]">
+              {/* Bottom Brand Info + 1-Tap Quick Add */}
+              <div className="relative z-10 p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-display text-2xl sm:text-3xl font-semibold text-[#FAF6F0] drop-shadow">
                     {activeDrink.brand}
                   </h3>
                   {activeDrink.featured && (
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#F0B857]/18 text-[#F0B857] text-[10px] font-semibold">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#F0B857]/25 backdrop-blur-md border border-[#F0B857]/50 text-[#F0B857] text-[10px] font-semibold">
                       <Flame className="w-3 h-3" />
                       HOT
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#CBBBA8] mt-1">
+                <p className="text-xs text-[#E5D5C0] mt-1">
                   {lang === 'zh' ? activeDrink.taglineZh : activeDrink.taglineEn}
                 </p>
 
@@ -219,7 +150,7 @@ export const BeerScrollStage: React.FC = () => {
                   type="button"
                   disabled={activeDrink.soldOut}
                   onClick={() => addToTab(activeDrink, 'bucket2')}
-                  className="mt-5 w-full py-3 px-4 rounded-2xl btn-gold text-xs font-semibold flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="mt-4 w-full py-3.5 px-4 rounded-2xl btn-gold text-xs font-semibold flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <span>
                     {activeDrink.soldOut
@@ -227,8 +158,8 @@ export const BeerScrollStage: React.FC = () => {
                         ? '今日已售罄'
                         : 'Sold Out'
                       : lang === 'zh'
-                      ? `+ 加入 2 桶组合`
-                      : `+ Add 2 Buckets`}
+                      ? '+ 加入 2 桶组合'
+                      : '+ Add 2 Buckets'}
                   </span>
                   <span className="font-mono font-bold">{activeDrink.bucket2}</span>
                 </button>
@@ -252,15 +183,18 @@ export const BeerScrollStage: React.FC = () => {
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => setActiveIndex(idx)}
                     className={`bento-card rounded-[24px] p-4 sm:p-5 flex flex-col justify-between transition-all ${
-                      isSelectedBrand ? '!border-[#F0B857]/55' : ''
+                      isSelectedBrand ? '!border-[#F0B857]/60' : ''
                     } ${drink.soldOut ? 'opacity-55' : ''}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white/15"
-                          style={{ backgroundColor: drink.liquidColor }}
-                        />
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#0B0907] border border-[#FAF0E0]/15 shrink-0">
+                          <ResilientImage
+                            src={drink.image || '/images/beer-tiger.jpg'}
+                            alt={drink.brand}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h3 className="font-display text-lg font-semibold text-[#FAF6F0] truncate">

@@ -11,6 +11,7 @@ export interface DrinkPackage {
   bucket1: string;
   bucket2: string;
   carton: string | null;
+  image?: string;
   liquidColor: string;
   foamColor: string;
   taglineZh: string;
@@ -19,6 +20,33 @@ export interface DrinkPackage {
   noteEn: string;
   featured?: boolean;
   soldOut?: boolean;
+}
+
+export interface SpecialEvent {
+  id: string;
+  active: boolean;
+  badgeZh: string;
+  badgeEn: string;
+  titleZh: string;
+  titleEn: string;
+  dateIso: string;
+  dateDisplayZh: string;
+  dateDisplayEn: string;
+  timeZh: string;
+  timeEn: string;
+  highlightZh: string;
+  highlightEn: string;
+  dressCodeZh: string;
+  dressCodeEn: string;
+  poster: string;
+  accentColor: string;
+  secondaryPhone?: string;
+}
+
+export interface HeroFraming {
+  x: number; // 0 - 100 (%)
+  y: number; // 0 - 100 (%)
+  scale: number; // 1.0 - 2.0
 }
 
 export type ExperienceCategory = 'vip-pr' | 'karaoke' | 'snooker' | 'buffet';
@@ -92,10 +120,12 @@ export interface VenueSettings {
 
 export interface CMSData {
   drinks: DrinkPackage[];
+  events: SpecialEvent[];
   experiences: BentoExperience[];
   gallery: GalleryItem[];
   testimonials: TestimonialHighlight[];
   assets: SiteAssets;
+  heroFraming: HeroFraming;
   promoBannerZh: string;
   promoBannerEn: string;
   venue: VenueSettings;
@@ -131,6 +161,12 @@ export function parsePriceRM(priceStr: string | null | undefined): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+export const DEFAULT_HERO_FRAMING: HeroFraming = {
+  x: 56,
+  y: 22,
+  scale: 1.04,
+};
+
 export const DEFAULT_VENUE_SETTINGS: VenueSettings = {
   name: 'Wonderful 9 Restaurant & Cafe',
   address: '46-1, Jln Metro Perdana Barat 3, Taman Usahawan Kepong, 52100 Kuala Lumpur, Malaysia',
@@ -149,10 +185,60 @@ export const DEFAULT_VENUE_SETTINGS: VenueSettings = {
   statusOverride: 'auto',
 };
 
+export const DEFAULT_EVENTS: SpecialEvent[] = [
+  {
+    id: 'evt-christmas-2026',
+    active: true,
+    badgeZh: '12/24 平安夜限定',
+    badgeEn: 'DEC 24 · XMAS EVE',
+    titleZh: '平安夜圣诞自助餐派对',
+    titleEn: 'Christmas Eve Buffet Party',
+    dateIso: '2026-12-24',
+    dateDisplayZh: '2026年12月24日 (星期四)',
+    dateDisplayEn: 'Thu, Dec 24, 2026',
+    timeZh: '下午 3:30 开始',
+    timeEn: 'Starting 3:30 PM',
+    highlightZh: '圣诞自助餐 · 冰啤畅饮',
+    highlightEn: 'Festive Buffet · Ice-Cold Beer',
+    dressCodeZh: '红 · 白 (Red & White)',
+    dressCodeEn: 'Red & White',
+    poster: '/images/event-christmas-2026.jpg',
+    accentColor: '#E54D4D',
+  },
+  {
+    id: 'evt-nye-2027',
+    active: true,
+    badgeZh: '12/31 跨年倒数',
+    badgeEn: 'DEC 31 · NYE 2027',
+    titleZh: '跨年倒数派对 · 迎接 2027',
+    titleEn: 'New Year Countdown Party 2027',
+    dateIso: '2026-12-31',
+    dateDisplayZh: '2026年12月31日 (星期四)',
+    dateDisplayEn: 'Thu, Dec 31, 2026',
+    timeZh: '下午 3:30 起 · 营业至 2:00 AM',
+    timeEn: 'From 3:30 PM · Till 2:00 AM',
+    highlightZh: '丰盛自助餐 (Buffet) · 倒数狂欢',
+    highlightEn: 'Grand Buffet · Midnight Countdown',
+    dressCodeZh: '自由派对装著',
+    dressCodeEn: 'Free & Festive',
+    poster: '/images/event-nye-2027.jpg',
+    accentColor: '#F0B857',
+    secondaryPhone: '+60 19-757 6875',
+  },
+];
+
+const DEFAULT_DRINK_IMAGES: Record<string, string> = {
+  tiger: '/images/beer-tiger.jpg',
+  carlsberg: '/images/beer-carlsberg.jpg',
+  heineken: '/images/beer-heineken.jpg',
+  guinness: '/images/beer-guinness.jpg',
+};
+
 export const DEFAULT_CMS_DATA: CMSData = {
-  promoBannerZh: 'VIP 美女 PR · 双桶冰啤 RM210 · 每日至 2:00 AM',
-  promoBannerEn: 'VIP PR · 2-Bucket Beer RM210 · Open Daily till 2:00 AM',
+  promoBannerZh: '12/24 圣诞自助餐 · 12/31 跨年倒数 2027 · 双桶冰啤 RM210',
+  promoBannerEn: 'Dec 24 Xmas Buffet · Dec 31 NYE 2027 · 2-Bucket Beer RM210',
   venue: DEFAULT_VENUE_SETTINGS,
+  heroFraming: DEFAULT_HERO_FRAMING,
   assets: {
     logo: '/images/wonderful-9-logo.png',
     heroMain: '/images/wonderful-9-storefront.png',
@@ -160,6 +246,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
     groupBuffet: '/images/buffet-pr-event.png',
     visitStorefront: '/images/wonderful-9-storefront.png',
   },
+  events: DEFAULT_EVENTS,
   drinks: [
     {
       id: 'tiger',
@@ -170,6 +257,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM108',
       bucket2: 'RM210',
       carton: 'RM410',
+      image: '/images/beer-tiger.jpg',
       liquidColor: '#E5A93C',
       foamColor: '#FAF3E6',
       taglineZh: '金奖拉格 · 冰爽利落',
@@ -188,6 +276,7 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM108',
       bucket2: 'RM210',
       carton: 'RM410',
+      image: '/images/beer-carlsberg.jpg',
       liquidColor: '#D99B26',
       foamColor: '#FBF6EC',
       taglineZh: '丹麦皮尔森 · 顺滑回甘',
@@ -206,7 +295,8 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM128',
       bucket2: 'RM256',
       carton: null,
-      liquidColor: '#F0B43A',
+      image: '/images/beer-heineken.jpg',
+      liquidColor: '#36B368',
       foamColor: '#FFFDF9',
       taglineZh: '全麦芽 · 清冽微苦',
       taglineEn: 'Pure Malt · Crisp A-Yeast',
@@ -224,7 +314,8 @@ export const DEFAULT_CMS_DATA: CMSData = {
       bucket1: 'RM128',
       bucket2: 'RM256',
       carton: null,
-      liquidColor: '#1B110C',
+      image: '/images/beer-guinness.jpg',
+      liquidColor: '#3D251A',
       foamColor: '#E8D5B7',
       taglineZh: '深焙黑麦 · 绵密醇厚',
       taglineEn: 'Roasted Stout · Velvety Rich',
@@ -465,6 +556,9 @@ interface SiteDataContextType {
   setSelectedZone: (zone: ExperienceCategory | 'dining') => void;
   selectedDrink: SelectedDrinkChoice | null;
   setSelectedDrink: (drink: SelectedDrinkChoice | null) => void;
+  selectedEventId: string | null;
+  setSelectedEventId: (eventId: string | null) => void;
+  selectEventBooking: (evt: SpecialEvent) => void;
   tableTab: TabItem[];
   tabTotalRM: number;
   tabCount: number;
@@ -482,6 +576,9 @@ interface SiteDataContextType {
   addDrink: (newDrink: Omit<DrinkPackage, 'id'>) => void;
   deleteDrink: (id: string) => void;
   reorderDrink: (id: string, direction: 'up' | 'down') => void;
+  addEvent: (evt: Omit<SpecialEvent, 'id'>) => void;
+  updateEvent: (id: string, updated: Partial<SpecialEvent>) => void;
+  deleteEvent: (id: string) => void;
   updateExperience: (id: string, updated: Partial<BentoExperience>) => void;
   updateGalleryItem: (id: string, updated: Partial<GalleryItem>) => void;
   addGalleryItem: (item: Omit<GalleryItem, 'id'>) => void;
@@ -490,6 +587,7 @@ interface SiteDataContextType {
   addTestimonial: (newTestimonial: Omit<TestimonialHighlight, 'id'>) => void;
   deleteTestimonial: (id: string) => void;
   updateAsset: (key: keyof SiteAssets, url: string) => void;
+  updateHeroFraming: (updated: Partial<HeroFraming>) => void;
   updatePromoBanner: (zh: string, en: string) => void;
   updateVenueSettings: (updated: Partial<VenueSettings>) => void;
   importCMSData: (rawJson: string) => boolean;
@@ -515,10 +613,23 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const hydratedDrinks: DrinkPackage[] = Array.isArray(parsed.drinks)
+          ? parsed.drinks.map((d: DrinkPackage) => ({
+              ...d,
+              image: d.image || DEFAULT_DRINK_IMAGES[d.id] || '/images/beer-tiger.jpg',
+            }))
+          : DEFAULT_CMS_DATA.drinks;
+
         return {
           ...DEFAULT_CMS_DATA,
           ...parsed,
+          drinks: hydratedDrinks,
+          events:
+            Array.isArray(parsed.events) && parsed.events.length > 0
+              ? parsed.events
+              : DEFAULT_EVENTS,
           assets: { ...DEFAULT_CMS_DATA.assets, ...(parsed.assets || {}) },
+          heroFraming: { ...DEFAULT_HERO_FRAMING, ...(parsed.heroFraming || {}) },
           venue: { ...DEFAULT_VENUE_SETTINGS, ...(parsed.venue || {}) },
           testimonials:
             Array.isArray(parsed.testimonials) && parsed.testimonials.length > 0
@@ -534,12 +645,12 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [selectedZone, setSelectedZone] = useState<ExperienceCategory | 'dining'>('vip-pr');
   const [selectedDrink, setSelectedDrink] = useState<SelectedDrinkChoice | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [tableTab, setTableTab] = useState<TabItem[]>([]);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Support ?admin=1 or Cmd/Ctrl + Shift + A shortcut for Boss quick access
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('admin') === '1') {
@@ -657,6 +768,16 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const selectEventBooking = (evt: SpecialEvent) => {
+    setSelectedEventId(evt.id);
+    setSelectedZone('buffet');
+    showToast(lang === 'zh' ? `已选活动：${evt.titleZh}` : `Event selected: ${evt.titleEn}`);
+    const el = document.getElementById('reserve');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const unlockAdmin = (passcode: string): boolean => {
     if (passcode.trim() === adminPin) {
       setIsAdminUnlocked(true);
@@ -719,6 +840,30 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
       return { ...prev, drinks: next };
     });
+  };
+
+  const addEvent = (evt: Omit<SpecialEvent, 'id'>) => {
+    const id = `evt-${Date.now()}`;
+    setData((prev) => ({
+      ...prev,
+      events: [{ ...evt, id }, ...(prev.events || [])],
+    }));
+    showToast(lang === 'zh' ? '已新增活动' : 'Event added');
+  };
+
+  const updateEvent = (id: string, updated: Partial<SpecialEvent>) => {
+    setData((prev) => ({
+      ...prev,
+      events: (prev.events || []).map((e) => (e.id === id ? { ...e, ...updated } : e)),
+    }));
+  };
+
+  const deleteEvent = (id: string) => {
+    setData((prev) => ({
+      ...prev,
+      events: (prev.events || []).filter((e) => e.id !== id),
+    }));
+    showToast(lang === 'zh' ? '已删除活动' : 'Event removed');
   };
 
   const updateExperience = (id: string, updated: Partial<BentoExperience>) => {
@@ -788,6 +933,13 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast(lang === 'zh' ? '图片已更新' : 'Asset updated');
   };
 
+  const updateHeroFraming = (updated: Partial<HeroFraming>) => {
+    setData((prev) => ({
+      ...prev,
+      heroFraming: { ...prev.heroFraming, ...updated },
+    }));
+  };
+
   const updatePromoBanner = (zh: string, en: string) => {
     setData((prev) => ({
       ...prev,
@@ -812,7 +964,12 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setData({
         ...DEFAULT_CMS_DATA,
         ...parsed,
+        events:
+          Array.isArray(parsed.events) && parsed.events.length > 0
+            ? parsed.events
+            : DEFAULT_EVENTS,
         assets: { ...DEFAULT_CMS_DATA.assets, ...(parsed.assets || {}) },
+        heroFraming: { ...DEFAULT_HERO_FRAMING, ...(parsed.heroFraming || {}) },
         venue: { ...DEFAULT_VENUE_SETTINGS, ...(parsed.venue || {}) },
       });
       showToast(lang === 'zh' ? '已导入备份配置' : 'Backup imported');
@@ -838,6 +995,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSelectedZone,
         selectedDrink,
         setSelectedDrink,
+        selectedEventId,
+        setSelectedEventId,
+        selectEventBooking,
         tableTab,
         tabTotalRM,
         tabCount,
@@ -855,6 +1015,9 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addDrink,
         deleteDrink,
         reorderDrink,
+        addEvent,
+        updateEvent,
+        deleteEvent,
         updateExperience,
         updateGalleryItem,
         addGalleryItem,
@@ -863,6 +1026,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addTestimonial,
         deleteTestimonial,
         updateAsset,
+        updateHeroFraming,
         updatePromoBanner,
         updateVenueSettings,
         importCMSData,
