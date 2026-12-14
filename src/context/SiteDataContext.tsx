@@ -569,6 +569,7 @@ interface SiteDataContextType {
   isAdminOpen: boolean;
   setIsAdminOpen: (open: boolean) => void;
   isAdminUnlocked: boolean;
+  adminPinLength: number;
   unlockAdmin: (passcode: string) => boolean;
   lockAdmin: () => void;
   changePasscode: (currentPin: string, newPin: string) => boolean;
@@ -1023,6 +1024,7 @@ export const SiteDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isAdminOpen,
         setIsAdminOpen,
         isAdminUnlocked,
+        adminPinLength: adminPin.length,
         unlockAdmin,
         lockAdmin,
         changePasscode,

@@ -46,6 +46,7 @@ export const AdminDashboard: React.FC = () => {
     isAdminOpen,
     setIsAdminOpen,
     isAdminUnlocked,
+    adminPinLength,
     unlockAdmin,
     lockAdmin,
     changePasscode,
@@ -138,7 +139,7 @@ export const AdminDashboard: React.FC = () => {
       } else if (/^\d$/.test(e.key)) {
         setPinInput((prev) => {
           const next = (prev + e.key).slice(0, 8);
-          if (next.length === 4) {
+          if (next.length === adminPinLength) {
             window.setTimeout(() => attemptUnlock(next), 60);
           }
           return next;
@@ -151,7 +152,16 @@ export const AdminDashboard: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isAdminOpen, isAdminUnlocked, pinInput, attemptUnlock, setIsAdminOpen]);
+  }, [isAdminOpen, isAdminUnlocked, pinInput, adminPinLength, attemptUnlock, setIsAdminOpen]);
+
+  useEffect(() => {
+    if (!isAdminOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isAdminOpen]);
 
   if (!isAdminOpen) return null;
 
@@ -159,7 +169,7 @@ export const AdminDashboard: React.FC = () => {
     if (pinInput.length >= 8) return;
     const next = pinInput + digit;
     setPinInput(next);
-    if (next.length === 4) {
+    if (next.length === adminPinLength) {
       window.setTimeout(() => attemptUnlock(next), 60);
     }
   };
@@ -310,7 +320,7 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center justify-center gap-3.5 my-6">
-            {[0, 1, 2, 3].map((idx) => (
+            {Array.from({ length: adminPinLength }, (_, idx) => idx).map((idx) => (
               <span
                 key={idx}
                 className={`w-3.5 h-3.5 rounded-full transition-all duration-150 ${
@@ -901,7 +911,14 @@ export const AdminDashboard: React.FC = () => {
                             <input
                               type="date"
                               value={evt.dateIso}
-                              onChange={(e) => updateEvent(evt.id, { dateIso: e.target.value })}
+                              onChange={(e) => {
+                                const iso = e.target.value;
+                                updateEvent(evt.id, {
+                                  dateIso: iso,
+                                  dateDisplayZh: iso,
+                                  dateDisplayEn: iso,
+                                });
+                              }}
                               className="px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#F0B857]"
                             />
                             <input
