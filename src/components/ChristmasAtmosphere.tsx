@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useId } from 'react';
 
 export const XMAS_FOOTER_IMAGE =
   'https://lh3.googleusercontent.com/d/18htcx6OUiYvuXVuDvC4pIoBZJdGwcE35';
@@ -140,7 +140,7 @@ export const ChristmasAtmosphere: React.FC = () => {
         <img
           src={XMAS_SANTA_SLEIGH_IMAGE}
           alt=""
-          loading="lazy"
+          loading="eager"
           decoding="async"
           referrerPolicy="no-referrer"
           className="w-[230px] sm:w-[320px] md:w-[390px] h-auto object-contain opacity-90 drop-shadow-[0_0_18px_rgba(240,184,87,0.45)]"
@@ -154,30 +154,33 @@ export const ChristmasAtmosphere: React.FC = () => {
  * Delicate accumulated snow ridge resting along the top edge of dark glass bars/cards
  * (inspired by refined dark-mode frost aesthetics).
  */
-export const SnowCapRidge: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <div
-    className={`pointer-events-none absolute inset-x-3 -top-[5px] h-[7px] overflow-hidden select-none ${className}`}
-    aria-hidden="true"
-  >
-    <svg
-      viewBox="0 0 1200 18"
-      preserveAspectRatio="none"
-      className="w-full h-full drop-shadow-[0_0_6px_rgba(235,244,255,0.55)]"
+export const SnowCapRidge: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const gradId = useId();
+  return (
+    <div
+      className={`pointer-events-none absolute inset-x-3 -top-[5px] h-[7px] overflow-hidden select-none ${className}`}
+      aria-hidden="true"
     >
-      <defs>
-        <linearGradient id="snowRidgeGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="65%" stopColor="#DCE8F8" stopOpacity="0.82" />
-          <stop offset="100%" stopColor="#A9C4E4" stopOpacity="0.15" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M0,18 C42,8 88,12 136,7 C188,2 238,11 294,6 C348,1 402,10 462,6 C520,2 574,11 634,5 C694,0 748,10 808,6 C868,2 924,11 982,6 C1040,1 1094,10 1148,7 C1176,5 1190,11 1200,18 Z"
-        fill="url(#snowRidgeGrad)"
-      />
-    </svg>
-  </div>
-);
+      <svg
+        viewBox="0 0 1200 18"
+        preserveAspectRatio="none"
+        className="w-full h-full drop-shadow-[0_0_6px_rgba(235,244,255,0.55)]"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+            <stop offset="65%" stopColor="#DCE8F8" stopOpacity="0.82" />
+            <stop offset="100%" stopColor="#A9C4E4" stopOpacity="0.15" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,18 C42,8 88,12 136,7 C188,2 238,11 294,6 C348,1 402,10 462,6 C520,2 574,11 634,5 C694,0 748,10 808,6 C868,2 924,11 982,6 C1040,1 1094,10 1148,7 C1176,5 1190,11 1200,18 Z"
+          fill={`url(#${gradId})`}
+        />
+      </svg>
+    </div>
+  );
+};
 
 /**
  * Minimalist warm gold & ruby micro fairy lights along the navbar edge.

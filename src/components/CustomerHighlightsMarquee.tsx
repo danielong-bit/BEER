@@ -178,18 +178,28 @@ export const CustomerHighlightsMarquee: React.FC = () => {
         />
 
         <div className="overflow-hidden py-1">
-          <div className="animate-marquee-left flex gap-4">
-            {row1.map((item, idx) => renderCard(item, `r1a-${idx}`))}
-            {row1.map((item, idx) => renderCard(item, `r1b-${idx}`))}
-            {row1.map((item, idx) => renderCard(item, `r1c-${idx}`))}
+          <div className="animate-marquee-left flex">
+            <div className="flex gap-4 pr-4 shrink-0">
+              {row1.map((item, idx) => renderCard(item, `r1a-${idx}`))}
+              {row1.length < 4 && row1.map((item, idx) => renderCard(item, `r1a2-${idx}`))}
+            </div>
+            <div className="flex gap-4 pr-4 shrink-0" aria-hidden="true">
+              {row1.map((item, idx) => renderCard(item, `r1b-${idx}`))}
+              {row1.length < 4 && row1.map((item, idx) => renderCard(item, `r1b2-${idx}`))}
+            </div>
           </div>
         </div>
 
         <div className="overflow-hidden py-1">
-          <div className="animate-marquee-right flex gap-4">
-            {row2.map((item, idx) => renderCard(item, `r2a-${idx}`))}
-            {row2.map((item, idx) => renderCard(item, `r2b-${idx}`))}
-            {row2.map((item, idx) => renderCard(item, `r2c-${idx}`))}
+          <div className="animate-marquee-right flex">
+            <div className="flex gap-4 pr-4 shrink-0">
+              {row2.map((item, idx) => renderCard(item, `r2a-${idx}`))}
+              {row2.length < 4 && row2.map((item, idx) => renderCard(item, `r2a2-${idx}`))}
+            </div>
+            <div className="flex gap-4 pr-4 shrink-0" aria-hidden="true">
+              {row2.map((item, idx) => renderCard(item, `r2b-${idx}`))}
+              {row2.length < 4 && row2.map((item, idx) => renderCard(item, `r2b2-${idx}`))}
+            </div>
           </div>
         </div>
       </div>

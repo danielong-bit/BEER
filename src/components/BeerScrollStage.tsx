@@ -30,7 +30,8 @@ export const BeerScrollStage: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [splitPax, setSplitPax] = useState(4);
 
-  const activeDrink: DrinkPackage | undefined = drinks[activeIndex] || drinks[0];
+  const safeIndex = drinks.length > 0 ? Math.min(activeIndex, drinks.length - 1) : 0;
+  const activeDrink: DrinkPackage | undefined = drinks[safeIndex];
 
   const getQtyInTab = (drinkId: string, tierKey: 'bucket1' | 'bucket2' | 'carton') => {
     const found = tableTab.find((i) => i.key === `${drinkId}__${tierKey}`);
@@ -70,7 +71,7 @@ export const BeerScrollStage: React.FC = () => {
           {/* Interactive Brand Pill Bar */}
           <div className="flex items-center gap-1.5 p-1 glass-pill rounded-2xl overflow-x-auto max-w-full no-scrollbar">
             {drinks.map((drink, idx) => {
-              const active = idx === activeIndex;
+              const active = idx === safeIndex;
               return (
                 <button
                   key={drink.id}
@@ -172,7 +173,7 @@ export const BeerScrollStage: React.FC = () => {
             {/* Drink Matrix Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {drinks.map((drink, idx) => {
-                const isSelectedBrand = idx === activeIndex;
+                const isSelectedBrand = idx === safeIndex;
                 const q1 = getQtyInTab(drink.id, 'bucket1');
                 const q2 = getQtyInTab(drink.id, 'bucket2');
                 const qc = getQtyInTab(drink.id, 'carton');

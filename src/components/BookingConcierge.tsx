@@ -33,9 +33,17 @@ const ZONE_OPTIONS: {
 const TIME_SLOTS = ['15:30', '17:30', '18:30', '19:30', '20:30', '21:30', '22:30', '23:30'];
 
 function formatDateOffset(daysOffset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + daysOffset);
-  return d.toISOString().slice(0, 10);
+  const d = new Date(Date.now() + daysOffset * 86_400_000);
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kuala_Lumpur',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
 }
 
 export const BookingConcierge: React.FC = () => {
