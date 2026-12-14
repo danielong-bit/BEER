@@ -207,6 +207,77 @@
   animation: pin-shake 0.36s ease-in-out;
 }
 
+
+/* Seasonal Christmas Frost & GPU-Composited Animations (Zero Layout Thrash) */
+.frost-corners {
+  position: relative;
+}
+
+.frost-corners::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 72% at 0% 100%, rgba(218, 234, 255, 0.13), transparent 68%),
+    radial-gradient(ellipse 34% 72% at 100% 100%, rgba(218, 234, 255, 0.13), transparent 68%),
+    linear-gradient(180deg, rgba(236, 245, 255, 0.08) 0%, transparent 18%);
+}
+
+@keyframes santa-fly-across {
+  0% {
+    transform: translate3d(-440px, 14px, 0) rotate(-3deg);
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.92;
+  }
+  22% {
+    transform: translate3d(52vw, -16px, 0) rotate(-1deg);
+    opacity: 0.95;
+  }
+  40% {
+    opacity: 0.88;
+  }
+  45% {
+    transform: translate3d(calc(100vw + 460px), -34px, 0) rotate(-4deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 460px), -34px, 0) rotate(-4deg);
+    opacity: 0;
+  }
+}
+
+.xmas-santa-track {
+  position: fixed;
+  top: 76px;
+  left: 0;
+  will-change: transform, opacity;
+  animation: santa-fly-across 34s linear 2.5s infinite;
+}
+
+@keyframes fairy-twinkle {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.xmas-fairy-bulb {
+  position: absolute;
+  bottom: 0;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 9999px;
+  animation: fairy-twinkle 2.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

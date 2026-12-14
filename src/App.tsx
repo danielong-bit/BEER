@@ -9,6 +9,12 @@ import { CustomerHighlightsMarquee } from './components/CustomerHighlightsMarque
 import { BookingConcierge } from './components/BookingConcierge';
 import { AdminDashboard } from './components/AdminDashboard';
 import {
+  ChristmasAtmosphere,
+  SnowCapRidge,
+  HeaderFairyLights,
+  XMAS_FOOTER_IMAGE,
+} from './components/ChristmasAtmosphere';
+import {
   MapPin,
   Phone,
   MessageCircle,
@@ -158,9 +164,14 @@ function StorefrontContent() {
 
   return (
     <div className="min-h-screen bg-[#070605] text-[#FAF6F0] pb-20 md:pb-0">
-      {/* FLOATING APPLE-STYLE GLASS NAVIGATION */}
+      {/* ALWAYS-ON ZERO-LAG CHRISTMAS SNOWFALL & FLYING SANTA */}
+      <ChristmasAtmosphere />
+
+      {/* FLOATING APPLE-STYLE GLASS NAVIGATION WITH FROST & SNOW CAP */}
       <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6">
-        <div className="max-w-[1280px] mx-auto glass-nav rounded-2xl px-4 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-4">
+        <div className="relative max-w-[1280px] mx-auto glass-nav frost-corners rounded-2xl px-4 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-4">
+          <SnowCapRidge />
+          <HeaderFairyLights />
           <a
             href="#top"
             className="flex items-center gap-2.5 shrink-0"
@@ -621,22 +632,64 @@ function StorefrontContent() {
         </section>
       </main>
 
-      {/* MINIMALIST FOOTER */}
-      <footer className="border-t border-[#FAF0E0]/[0.07] py-8">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-wrap items-center justify-between gap-4 text-xs text-[#8A7B6C]">
-          <div className="flex items-center gap-3">
+      {/* LUXURY DARK-GOLD CHRISTMAS FOOTER */}
+      <footer className="relative border-t border-[#FAF0E0]/12 overflow-hidden bg-[#070605]">
+        <SnowCapRidge className="!inset-x-0" />
+
+        {/* Panoramic Luxury Christmas Trees & Gift Boxes Backdrop */}
+        <div className="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+          <img
+            src={XMAS_FOOTER_IMAGE}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-bottom opacity-65 sm:opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#070605] via-[#070605]/55 to-[#070605]/80" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 56% 85% at 50% 50%, rgba(7,6,5,0.82) 0%, rgba(7,6,5,0.18) 100%)',
+            }}
+          />
+        </div>
+
+        <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 pt-14 pb-10 sm:pt-20 sm:pb-12">
+          <div className="flex flex-col items-center text-center space-y-4">
             <img
               src={data.assets.logo}
               alt="Wonderful 9"
-              className="h-7 w-auto object-contain"
+              className="h-11 sm:h-12 w-auto object-contain drop-shadow-[0_4px_20px_rgba(240,184,87,0.35)]"
             />
-            <span>© {new Date().getFullYear()} {data.venue.name}</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-pill border-[#F0B857]/35 text-[11px] font-medium text-[#F9E3A6]">
+              <span>🎄</span>
+              <span>
+                {lang === 'zh'
+                  ? 'Merry Christmas · 圣诞与跨年欢聚 Wonderful 9'
+                  : 'Merry Christmas & Happy 2027 · Wonderful 9'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href="#events"
+                className="px-4 py-2 rounded-xl btn-gold text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{lang === 'zh' ? '12/24 圣诞 · 12/31 跨年' : 'Xmas & NYE Parties'}</span>
+              </a>
+              <a
+                href={`tel:${data.venue.phoneInt}`}
+                className="px-4 py-2 rounded-xl glass-pill hover:border-[#F0B857]/60 font-mono text-xs text-[#FAF6F0] transition-colors"
+              >
+                {data.venue.phoneDisplay}
+              </a>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <a href={`tel:${data.venue.phoneInt}`} className="font-mono hover:text-[#F0B857]">
-              {data.venue.phoneDisplay}
-            </a>
+          <div className="mt-10 pt-5 border-t border-[#FAF0E0]/10 flex flex-wrap items-center justify-between gap-4 text-xs text-[#CBBBA8]/80">
+            <span>© {new Date().getFullYear()} {data.venue.name}</span>
             <button
               type="button"
               onClick={() => setIsAdminOpen(true)}
