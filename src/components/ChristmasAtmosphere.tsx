@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 export const XMAS_FOOTER_IMAGE =
   'https://lh3.googleusercontent.com/d/18htcx6OUiYvuXVuDvC4pIoBZJdGwcE35';
 export const XMAS_SANTA_SLEIGH_IMAGE =
-  'https://lh3.googleusercontent.com/d/1g7I0G2OVqO84M7bjZ-VpUPCUTxxo4Hqf';
+  'https://lh3.googleusercontent.com/d/14g9m-5x22iYePgDjsjcO4Jt9eNx-yI-v';
 
 interface SnowFlake {
   x: number;
@@ -143,7 +143,7 @@ export const ChristmasAtmosphere: React.FC = () => {
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          className="w-[230px] sm:w-[320px] md:w-[390px] h-auto object-contain mix-blend-screen opacity-90 drop-shadow-[0_0_18px_rgba(240,184,87,0.45)]"
+          className="w-[230px] sm:w-[320px] md:w-[390px] h-auto object-contain opacity-90 drop-shadow-[0_0_18px_rgba(240,184,87,0.45)]"
         />
       </div>
     </div>
