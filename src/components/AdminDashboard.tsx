@@ -1495,6 +1495,18 @@ export const AdminDashboard: React.FC = () => {
                         />
                       </label>
                       <label className="block sm:col-span-2">
+                        <span className="text-[11px] text-[#8A7B6C]">Facebook Page URL</span>
+                        <input
+                          type="url"
+                          value={data.venue.facebookUrl}
+                          onChange={(e) =>
+                            updateVenueSettings({ facebookUrl: e.target.value })
+                          }
+                          placeholder="https://www.facebook.com/..."
+                          className="mt-1 w-full px-3 py-2 rounded-xl bg-[#090705] border border-[#FAF0E0]/12 text-xs font-mono text-[#FAF6F0]"
+                        />
+                      </label>
+                      <label className="block sm:col-span-2">
                         <span className="text-[11px] text-[#8A7B6C]">
                           {lang === 'zh' ? '完整地址' : 'Address'}
                         </span>
