@@ -110,6 +110,7 @@ export interface VenueSettings {
   phoneDisplay: string;
   phoneInt: string;
   whatsappNumber: string;
+  facebookUrl: string;
   email: string;
   hoursDisplay: string;
   mapsUrl: string;
@@ -174,6 +175,7 @@ export const DEFAULT_VENUE_SETTINGS: VenueSettings = {
   phoneDisplay: '+60 19-954 3513',
   phoneInt: '+60199543513',
   whatsappNumber: '60199543513',
+  facebookUrl: 'https://www.facebook.com/media/set?vanity=peggylow2&set=a.10222096485754683',
   email: 'wonderful9cafe@gmail.com',
   hoursDisplay: '15:30 – 02:00',
   mapsUrl:

@@ -36,6 +36,18 @@ import {
   Calendar,
 } from 'lucide-react';
 
+
+const FacebookIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.59-1.56h1.7V3.14c-.29-.04-1.3-.14-2.47-.14-2.44 0-4.12 1.49-4.12 4.23v2.37H7.43v3.2h2.77V21h3.3z" />
+  </svg>
+);
+
 function StorefrontContent() {
   const {
     data,
@@ -200,6 +212,19 @@ function StorefrontContent() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            {data.venue.facebookUrl && (
+              <a
+                href={data.venue.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-xl bg-[#FAF6F0]/[0.06] hover:bg-[#1877F2]/20 text-[#CBBBA8] hover:text-[#60A5FA] transition-colors"
+                title="Facebook"
+                aria-label="Facebook"
+              >
+                <FacebookIcon className="w-4 h-4" />
+              </a>
+            )}
+
             <button
               type="button"
               onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
@@ -257,6 +282,21 @@ function StorefrontContent() {
                   <ArrowRight className="w-4 h-4 text-[#F0B857]" />
                 </a>
               ))}
+              {data.venue.facebookUrl && (
+                <a
+                  href={data.venue.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-[#1877F2]/15 text-sm font-medium text-[#93C5FD]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <FacebookIcon className="w-4 h-4" />
+                    <span>Facebook</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-[#60A5FA]" />
+                </a>
+              )}
             </motion.nav>
           )}
         </AnimatePresence>
@@ -596,7 +636,7 @@ function StorefrontContent() {
                   </a>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
                     type="button"
                     onClick={handleCopyAddress}
@@ -619,12 +659,23 @@ function StorefrontContent() {
                   <a
                     href={waDirectUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="py-2.5 rounded-xl bg-[#0B0907] border border-[#FAF0E0]/10 hover:border-[#25D366]/60 text-xs text-[#6CD17D] inline-flex items-center justify-center gap-1.5"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>WhatsApp</span>
                   </a>
+                  {data.venue.facebookUrl && (
+                    <a
+                      href={data.venue.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 rounded-xl bg-[#0B0907] border border-[#FAF0E0]/10 hover:border-[#1877F2]/60 text-xs text-[#60A5FA] inline-flex items-center justify-center gap-1.5"
+                    >
+                      <FacebookIcon className="w-3.5 h-3.5" />
+                      <span>Facebook</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -685,6 +736,17 @@ function StorefrontContent() {
               >
                 {data.venue.phoneDisplay}
               </a>
+              {data.venue.facebookUrl && (
+                <a
+                  href={data.venue.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl glass-pill hover:border-[#1877F2]/70 text-xs font-medium text-[#93C5FD] hover:text-[#BFDBFE] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <FacebookIcon className="w-3.5 h-3.5 text-[#60A5FA]" />
+                  <span>Facebook</span>
+                </a>
+              )}
             </div>
           </div>
 
