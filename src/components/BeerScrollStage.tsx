@@ -40,6 +40,127 @@ export const BeerScrollStage: React.FC = () => {
 
   const perPersonRM = splitPax > 0 && tabTotalRM > 0 ? Math.ceil(tabTotalRM / splitPax) : 0;
 
+  const renderTierTile = (
+    drink: DrinkPackage,
+    tierKey: 'bucket1' | 'bucket2' | 'carton',
+    label: string,
+    price: string | null,
+    isFeaturedTier = false
+  ) => {
+    if (!price) {
+      return (
+        <div className="p-2.5 rounded-xl bg-[#0C0A08]/40 border border-[#FAF0E0]/[0.05] flex flex-col justify-center">
+          <div className="text-[10px] text-[#6E6053]">{label}</div>
+          <div className="font-mono text-xs text-[#6E6053] mt-0.5">—</div>
+        </div>
+      );
+    }
+
+    const qty = getQtyInTab(drink.id, tierKey);
+    const tabKey = `${drink.id}__${tierKey}`;
+
+    if (qty === 0) {
+      return (
+        <button
+          type="button"
+          disabled={drink.soldOut}
+          onClick={(e) => {
+            e.stopPropagation();
+            addToTab(drink, tierKey);
+          }}
+          className={`relative p-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:cursor-not-allowed flex flex-col justify-between ${
+            isFeaturedTier
+              ? 'bg-[#1D1610] border-[#F0B857]/35 hover:border-[#F0B857] text-[#F0B857]'
+              : 'bg-[#0C0A08] border-[#FAF0E0]/10 hover:border-[#F0B857]/60 text-[#FAF6F0]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1">
+            <span
+              className={`text-[10px] ${
+                isFeaturedTier ? 'text-[#F0B857]/85 font-medium' : 'text-[#8A7B6C]'
+              }`}
+            >
+              {label}
+            </span>
+            <Plus
+              className={`w-3 h-3 shrink-0 ${
+                isFeaturedTier ? 'text-[#F0B857]/70' : 'text-[#8A7B6C]/70'
+              }`}
+            />
+          </div>
+          <div
+            className={`font-mono text-sm mt-0.5 ${
+              isFeaturedTier ? 'font-bold' : 'font-semibold'
+            }`}
+          >
+            {price}
+          </div>
+        </button>
+      );
+    }
+
+    return (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative p-2 rounded-xl border text-left transition-all flex flex-col justify-between ${
+          isFeaturedTier
+            ? 'bg-[#F0B857]/22 border-[#F0B857] text-[#F0B857]'
+            : 'bg-[#F0B857]/16 border-[#F0B857] text-[#FAF6F0]'
+        }`}
+      >
+        <div>
+          <div
+            className={`text-[10px] ${
+              isFeaturedTier ? 'text-[#F0B857]/90 font-medium' : 'text-[#CBBBA8]'
+            }`}
+          >
+            {label}
+          </div>
+          <div
+            className={`font-mono text-xs sm:text-sm leading-tight mt-0.5 ${
+              isFeaturedTier ? 'font-bold' : 'font-semibold'
+            }`}
+          >
+            {price}
+          </div>
+        </div>
+
+        {/* Inline Minus / Qty / Plus Stepper */}
+        <div className="mt-2 flex items-center justify-between gap-0.5 bg-[#0B0907]/90 rounded-lg p-0.5 border border-[#F0B857]/40">
+          <button
+            type="button"
+            disabled={drink.soldOut}
+            onClick={(e) => {
+              e.stopPropagation();
+              updateTabQty(tabKey, -1);
+            }}
+            className="w-6 h-6 rounded-md flex items-center justify-center text-[#FAF6F0] bg-[#FAF0E0]/10 hover:bg-[#E57358]/25 hover:text-[#E57358] active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+            aria-label={lang === 'zh' ? `减少 ${drink.brand} ${label}` : `Remove 1 ${drink.brand} ${label}`}
+          >
+            <Minus className="w-3 h-3" />
+          </button>
+          <span className="font-mono text-xs font-bold text-[#F0B857] min-w-[16px] text-center select-none">
+            {qty}
+          </span>
+          <button
+            type="button"
+            disabled={drink.soldOut}
+            onClick={(e) => {
+              e.stopPropagation();
+              addToTab(drink, tierKey);
+            }}
+            className="w-6 h-6 rounded-md flex items-center justify-center btn-gold active:scale-95 transition-all cursor-pointer disabled:opacity-40"
+            aria-label={lang === 'zh' ? `增加 ${drink.brand} ${label}` : `Add 1 ${drink.brand} ${label}`}
+          >
+            <Plus className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const activeBucket2Qty = activeDrink ? getQtyInTab(activeDrink.id, 'bucket2') : 0;
+
   return (
     <section
       id="menu"
@@ -130,7 +251,7 @@ export const BeerScrollStage: React.FC = () => {
                 </span>
               </div>
 
-              {/* Bottom Brand Info + 1-Tap Quick Add */}
+              {/* Bottom Brand Info + 1-Tap Quick Add / Stepper */}
               <div className="relative z-10 p-5 sm:p-6">
                 <div className="flex items-center gap-2">
                   <h3 className="font-display text-2xl sm:text-3xl font-semibold text-[#FAF6F0] drop-shadow">
@@ -147,23 +268,53 @@ export const BeerScrollStage: React.FC = () => {
                   {lang === 'zh' ? activeDrink.taglineZh : activeDrink.taglineEn}
                 </p>
 
-                <button
-                  type="button"
-                  disabled={activeDrink.soldOut}
-                  onClick={() => addToTab(activeDrink, 'bucket2')}
-                  className="mt-4 w-full py-3.5 px-4 rounded-2xl btn-gold text-xs font-semibold flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <span>
-                    {activeDrink.soldOut
-                      ? lang === 'zh'
-                        ? '今日已售罄'
-                        : 'Sold Out'
-                      : lang === 'zh'
-                      ? '+ 加入 2 桶组合'
-                      : '+ Add 2 Buckets'}
-                  </span>
-                  <span className="font-mono font-bold">{activeDrink.bucket2}</span>
-                </button>
+                {activeBucket2Qty > 0 && !activeDrink.soldOut ? (
+                  <div className="mt-4 w-full py-2 px-3 rounded-2xl bg-[#0B0907]/85 backdrop-blur-md border border-[#F0B857] flex items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-[#F0B857] pl-1">
+                      <span>{lang === 'zh' ? '2 桶组合' : '2 Buckets'}</span>
+                      <span className="font-mono text-[#FAF6F0] ml-2">{activeDrink.bucket2}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updateTabQty(`${activeDrink.id}__bucket2`, -1)}
+                        className="w-8 h-8 rounded-xl bg-[#FAF0E0]/10 hover:bg-[#E57358]/25 text-[#FAF6F0] hover:text-[#E57358] flex items-center justify-center transition-colors cursor-pointer"
+                        aria-label={lang === 'zh' ? '减少 2 桶组合' : 'Remove 2 Buckets'}
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-6 text-center font-mono text-sm font-bold text-[#F0B857]">
+                        {activeBucket2Qty}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => addToTab(activeDrink, 'bucket2')}
+                        className="w-8 h-8 rounded-xl btn-gold flex items-center justify-center cursor-pointer"
+                        aria-label={lang === 'zh' ? '增加 2 桶组合' : 'Add 2 Buckets'}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={activeDrink.soldOut}
+                    onClick={() => addToTab(activeDrink, 'bucket2')}
+                    className="mt-4 w-full py-3.5 px-4 rounded-2xl btn-gold text-xs font-semibold flex items-center justify-between cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>
+                      {activeDrink.soldOut
+                        ? lang === 'zh'
+                          ? '今日已售罄'
+                          : 'Sold Out'
+                        : lang === 'zh'
+                        ? '+ 加入 2 桶组合'
+                        : '+ Add 2 Buckets'}
+                    </span>
+                    <span className="font-mono font-bold">{activeDrink.bucket2}</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -174,9 +325,6 @@ export const BeerScrollStage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {drinks.map((drink, idx) => {
                 const isSelectedBrand = idx === safeIndex;
-                const q1 = getQtyInTab(drink.id, 'bucket1');
-                const q2 = getQtyInTab(drink.id, 'bucket2');
-                const qc = getQtyInTab(drink.id, 'carton');
 
                 return (
                   <div
@@ -222,96 +370,28 @@ export const BeerScrollStage: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* 3 Tactile Tier Buttons */}
+                    {/* 3 Tactile Tier Buttons with Inline +/- Steppers */}
                     <div className="grid grid-cols-3 gap-2 mt-4">
-                      {/* 1 Bucket */}
-                      <button
-                        type="button"
-                        disabled={drink.soldOut}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          addToTab(drink, 'bucket1');
-                        }}
-                        className={`relative p-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:cursor-not-allowed ${
-                          q1 > 0
-                            ? 'bg-[#F0B857]/16 border-[#F0B857] text-[#FAF6F0]'
-                            : 'bg-[#0C0A08] border-[#FAF0E0]/10 hover:border-[#F0B857]/60 text-[#FAF6F0]'
-                        }`}
-                      >
-                        <div className="text-[10px] text-[#8A7B6C]">
-                          {lang === 'zh' ? '1 桶' : '1 Bkt'}
-                        </div>
-                        <div className="font-mono text-sm font-semibold mt-0.5">
-                          {drink.bucket1}
-                        </div>
-                        {q1 > 0 && (
-                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full btn-gold text-[10px] font-bold flex items-center justify-center">
-                            {q1}
-                          </span>
-                        )}
-                      </button>
-
-                      {/* 2 Buckets */}
-                      <button
-                        type="button"
-                        disabled={drink.soldOut}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          addToTab(drink, 'bucket2');
-                        }}
-                        className={`relative p-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:cursor-not-allowed ${
-                          q2 > 0
-                            ? 'bg-[#F0B857]/22 border-[#F0B857] text-[#F0B857]'
-                            : 'bg-[#1D1610] border-[#F0B857]/35 hover:border-[#F0B857] text-[#F0B857]'
-                        }`}
-                      >
-                        <div className="text-[10px] text-[#F0B857]/85 font-medium">
-                          {lang === 'zh' ? '2 桶' : '2 Bkts'}
-                        </div>
-                        <div className="font-mono text-sm font-bold mt-0.5">
-                          {drink.bucket2}
-                        </div>
-                        {q2 > 0 && (
-                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full btn-gold text-[10px] font-bold flex items-center justify-center">
-                            {q2}
-                          </span>
-                        )}
-                      </button>
-
-                      {/* 1 Carton */}
-                      {drink.carton ? (
-                        <button
-                          type="button"
-                          disabled={drink.soldOut}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            addToTab(drink, 'carton');
-                          }}
-                          className={`relative p-2.5 rounded-xl border text-left transition-all cursor-pointer disabled:cursor-not-allowed ${
-                            qc > 0
-                              ? 'bg-[#F0B857]/16 border-[#F0B857] text-[#FAF6F0]'
-                              : 'bg-[#0C0A08] border-[#FAF0E0]/10 hover:border-[#F0B857]/60 text-[#FAF6F0]'
-                          }`}
-                        >
-                          <div className="text-[10px] text-[#8A7B6C]">
-                            {lang === 'zh' ? '1 整箱' : 'Carton'}
-                          </div>
-                          <div className="font-mono text-sm font-semibold mt-0.5">
-                            {drink.carton}
-                          </div>
-                          {qc > 0 && (
-                            <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full btn-gold text-[10px] font-bold flex items-center justify-center">
-                              {qc}
-                            </span>
-                          )}
-                        </button>
-                      ) : (
-                        <div className="p-2.5 rounded-xl bg-[#0C0A08]/40 border border-[#FAF0E0]/[0.05] flex flex-col justify-center">
-                          <div className="text-[10px] text-[#6E6053]">
-                            {lang === 'zh' ? '1 整箱' : 'Carton'}
-                          </div>
-                          <div className="font-mono text-xs text-[#6E6053] mt-0.5">—</div>
-                        </div>
+                      {renderTierTile(
+                        drink,
+                        'bucket1',
+                        lang === 'zh' ? '1 桶' : '1 Bkt',
+                        drink.bucket1,
+                        false
+                      )}
+                      {renderTierTile(
+                        drink,
+                        'bucket2',
+                        lang === 'zh' ? '2 桶' : '2 Bkts',
+                        drink.bucket2,
+                        true
+                      )}
+                      {renderTierTile(
+                        drink,
+                        'carton',
+                        lang === 'zh' ? '1 整箱' : 'Carton',
+                        drink.carton,
+                        false
                       )}
                     </div>
                   </div>
